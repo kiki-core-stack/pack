@@ -1,14 +1,6 @@
 #!/usr/bin/env node
 
-import {
-    lstat,
-    mkdir,
-    readdir,
-    rm,
-    writeFile,
-} from 'node:fs/promises';
-import { join } from 'node:path';
-
+import { Path } from '@kikiutils/shared/classes/path';
 import {
     constantCase,
     snakeCase,
@@ -34,38 +26,32 @@ for (const [zone, names] of objectEntries(WsIoEventNames)) {
     }
 }
 
-async function lstatOrUndefined(path: string) {
-    return await lstat(path).catch(
-        // A missing path is handled by the callers.
-        () => undefined,
-    );
-}
-
 // Written into the sibling pack-rs checkout. The checks guard the deletion below: it only ever removes `.rs` files of a
 // real (non-symlinked) pack-rs directory.
-const packRsPath = join(import.meta.dirname, '..', '..', 'pack-rs');
-const outputDirPath = join(packRsPath, 'src', 'constants', 'ws_io_event_names');
+const packRsPath = new Path(import.meta.dirname, '..', '..', 'pack-rs');
+const outputDirPath = packRsPath.join('src', 'constants', 'ws_io_event_names');
 for (const path of [
-    join(packRsPath, 'Cargo.toml'),
-    join(packRsPath, 'src', 'constants', 'mod.rs'),
+    packRsPath.join('Cargo.toml'),
+    packRsPath.join('src', 'constants', 'mod.rs'),
 ]) {
-    if (!(await lstatOrUndefined(path))?.isFile()) throw new Error(`${path} not found; is pack-rs cloned next to pack?`);
+    // `lstat` rather than `isFile()`, which follows symlinks.
+    if (!(await path.lstat({ throwIfNoEntry: false }))?.isFile()) throw new Error(`${path.toString()} not found; is pack-rs cloned next to pack?`);
 }
 
 for (const path of [
     packRsPath,
-    join(packRsPath, 'src'),
-    join(packRsPath, 'src', 'constants'),
+    packRsPath.join('src'),
+    packRsPath.join('src', 'constants'),
     outputDirPath,
 ]) {
-    if ((await lstatOrUndefined(path))?.isSymbolicLink()) throw new Error(`${path} is a symlink`);
+    if (await path.isSymbolicLink()) throw new Error(`${path.toString()} is a symlink`);
 }
 
-await mkdir(outputDirPath, { recursive: true });
-const staleEntries = await readdir(outputDirPath, { withFileTypes: true });
+await outputDirPath.mkdir({ recursive: true });
+const staleEntries = await outputDirPath.readdir({ withFileTypes: true });
 const unexpectedEntry = staleEntries.find((entry) => !entry.isFile() || !entry.name.endsWith('.rs'));
-if (unexpectedEntry) throw new Error(`Unexpected entry in ${outputDirPath}: ${unexpectedEntry.name}`);
-await Promise.all(staleEntries.map(async (entry) => await rm(join(outputDirPath, entry.name))));
+if (unexpectedEntry) throw new Error(`Unexpected entry in ${outputDirPath.toString()}: ${unexpectedEntry.name}`);
+await Promise.all(staleEntries.map(async (entry) => await outputDirPath.join(entry.name).rm()));
 
 await Promise.all(
     objectEntries(WsIoEventNames).map(async ([zone, names]) => {
@@ -74,11 +60,10 @@ await Promise.all(
             ([key, value]) => `pub const ${constantCase(key)}: &str = "${value}";`,
         );
 
-        return await writeFile(join(outputDirPath, fileName), `${fileContentLines.join('\n')}\n`);
+        return await outputDirPath.join(fileName).writeFile(`${fileContentLines.join('\n')}\n`);
     }),
 );
 
-await writeFile(
-    join(outputDirPath, 'mod.rs'),
+await outputDirPath.join('mod.rs').writeFile(
     `${objectKeys(WsIoEventNames).sort().map((zone) => `pub mod ${snakeCase(zone)};`).join('\n')}\n`,
 );

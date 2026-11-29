@@ -1,5 +1,3 @@
-import type { ReadonlyRecord } from '@kikiutils/shared/types';
-
 import { JobType } from '../constants/job';
 import * as z from '../libs/zod';
 
@@ -13,5 +11,5 @@ export const jobOutboxEventPayloadVariants = z.discriminatedMap(
     {
         [JobType.SendEmail]: z.object({ recordId: z.objectIdString() }),
         [JobType.SendSms]: z.object({ recordId: z.objectIdString() }),
-    } satisfies ReadonlyRecord<JobType, z.ZodType>,
+    } satisfies Readonly<Record<JobType, z.ZodType>>,
 );

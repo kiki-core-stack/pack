@@ -1,5 +1,3 @@
-import type { ReadonlyRecord } from '@kikiutils/shared/types';
-
 export type PermissionGroups<T extends PermissionTree, Prefix extends string = ''> = {
     [K in keyof T & string]: T[K] extends PermissionGroupNode
         ? `${Prefix}${K}` | PermissionGroups<T[K]['children'], `${Prefix}${K}.`>
@@ -22,11 +20,11 @@ export type PermissionMap<T extends PermissionTree, Prefix extends string = ''> 
  * Labels of every group and permission of a catalog, keyed by path; part of each locale catalog of the layer that
  * defines the permissions (`permissions: { admin: PermissionMessages<typeof adminPermissionCatalog> }`).
  */
-export type PermissionMessages<C extends Readonly<Record<'groups' | 'keys', readonly string[]>>> = ReadonlyRecord<
+export type PermissionMessages<C extends Readonly<Record<'groups' | 'keys', readonly string[]>>> = Readonly<Record<
   | C['groups'][number]
   | C['keys'][number],
   string
->;
+>>;
 
 /**
  * A permission key, or `group.*` for "any permission within the group".

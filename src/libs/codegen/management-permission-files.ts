@@ -1,5 +1,3 @@
-import { rm } from 'node:fs/promises';
-
 import { Path } from '@kikiutils/shared/classes/path';
 import type { PathLike } from '@kikiutils/shared/classes/path';
 import { upperFirst } from 'es-toolkit';
@@ -85,13 +83,10 @@ export async function generateManagementPermissionFiles(options: GenerateManagem
 
     const targetDirectoryPath = new Path(options.targetDirectoryPath);
     // Removed locales must not leave their files behind.
-    await rm(
-        targetDirectoryPath.join('messages').toString(),
-        {
-            force: true,
-            recursive: true,
-        },
-    );
+    await targetDirectoryPath.join('messages').rm({
+        force: true,
+        recursive: true,
+    });
 
     await Promise.all([
         writeGeneratedFile(targetDirectoryPath.join('index.ts'), fileContents),

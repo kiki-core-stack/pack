@@ -1,5 +1,3 @@
-import type { ReadonlyRecord } from '@kikiutils/shared/types';
-
 import { PlatformScope } from '../constants/platform';
 import { packLocaleCatalogs } from '../i18n/catalogs';
 import * as z from '../libs/zod';
@@ -36,5 +34,5 @@ export const platformConfigVariants = z.discriminatedMap(
     {
         [PlatformScope.AdminManagement]: z.object({ auth: platformAuthConfigSchema }),
         [PlatformScope.System]: z.object({ ipAccessPolicy: z.object({ enabled: z.boolean() }) }),
-    } satisfies ReadonlyRecord<PlatformScope, z.ZodType>,
+    } satisfies Readonly<Record<PlatformScope, z.ZodType>>,
 );

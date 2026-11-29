@@ -1,5 +1,3 @@
-import type { ReadonlyRecord } from '@kikiutils/shared/types';
-
 import { EmailProviderCode } from '../constants/email';
 import * as z from '../libs/zod';
 
@@ -21,5 +19,5 @@ export const emailProviderConfigVariants = z.discriminatedMap(
             }),
             username: z.blankToUndefined(z.string()),
         }),
-    } satisfies ReadonlyRecord<EmailProviderCode, z.ZodType>,
+    } satisfies Readonly<Record<EmailProviderCode, z.ZodType>>,
 );

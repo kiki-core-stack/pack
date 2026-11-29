@@ -1,5 +1,3 @@
-import type { ReadonlyRecord } from '@kikiutils/shared/types';
-
 import { SmsProviderCode } from '../constants/sms';
 import * as z from '../libs/zod';
 
@@ -20,5 +18,5 @@ export const smsProviderConfigVariants = z.discriminatedMap(
             password: z.string().trim().min(1).regex(/^[a-z0-9]+$/i),
             username: z.string().trim().min(1).regex(/^[a-z0-9]+$/i),
         }),
-    } satisfies ReadonlyRecord<SmsProviderCode, z.ZodType>,
+    } satisfies Readonly<Record<SmsProviderCode, z.ZodType>>,
 );

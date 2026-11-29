@@ -1,7 +1,7 @@
 import type { Buffer } from 'node:buffer';
-import { createHash } from 'node:crypto';
 
 import { toBuffer } from '@kikiutils/shared/buffer';
+import { cryptoSha256 } from '@kikiutils/shared/crypto-hash';
 import type { BinaryInput } from '@kikiutils/shared/types';
 import { fileTypeFromBuffer } from 'file-type';
 import { mongo } from 'mongoose';
@@ -33,7 +33,7 @@ async function getImageData(buffer: Buffer) {
  */
 export async function uploadFileAndCreateDocument(input: BinaryInput) {
     const buffer = await toBuffer(input);
-    const hash = createHash('sha256').update(buffer).digest('hex');
+    const hash = cryptoSha256(buffer);
     const existingFile = await FileModel.findOne({ hash });
     if (existingFile) return existingFile;
     const fileType = await fileTypeFromBuffer(buffer);

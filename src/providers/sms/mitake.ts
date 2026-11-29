@@ -1,10 +1,9 @@
-import type { ReadonlyRecord } from '@kikiutils/shared/types';
+import { getErrorMessage } from '@kikiutils/shared/general';
 import type { AxiosResponse } from 'axios';
 import { isAxiosError } from 'axios';
 
 import type { SmsProviderCode } from '../../constants/sms';
 import type { SmsSendRecord } from '../../models/sms/send-record';
-import { getErrorMessage } from '../../utils/error';
 
 import { BaseSmsProvider } from './base';
 import { SmsProviderError } from './error';
@@ -20,7 +19,7 @@ interface SendSmsResponseData {
 }
 
 // Constants/Variables
-const apiErrorResponseCodeToMessageMap: ReadonlyRecord<string, string> = {
+const apiErrorResponseCodeToMessageMap: Readonly<Record<string, string>> = {
     '-9': '系統錯誤',
     '-8': '預約時間格式錯誤',
     '-7': '帳號停用',
