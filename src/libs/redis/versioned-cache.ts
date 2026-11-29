@@ -19,9 +19,11 @@ interface SharedCacheValue<T> {
 }
 
 export interface VersionedCacheDependency {
-    // eslint-disable-next-line ts/no-explicit-any -- VersionedCache is invariant in its value type; dependencies span caches of any type.
-    readonly cache: VersionedCache<any, any>;
-    readonly entryKey: string;
+    /**
+     * 被依賴的條目在同一實例內失效時呼叫 `clearLocal`。
+     */
+    readonly addDependent: (clearLocal: () => void) => void;
+    readonly getVersionKeys: () => string[];
 }
 
 export interface VersionedCacheOptions<P extends unknown[], T> {
@@ -78,8 +80,10 @@ export class VersionedCache<P extends unknown[], T> {
     /**
      * 依賴本快取的其他快取，及其依賴的條目 key。
      */
-    // eslint-disable-next-line ts/no-explicit-any -- VersionedCache is invariant in its value type; dependents span caches of any type.
-    readonly #dependents = new Map<VersionedCache<any, any>, Set<string>>();
+    /**
+     * 依賴本快取的其他快取的 clearLocal，對應其依賴的條目 key。
+     */
+    readonly #dependents = new Map<() => void, Set<string>>();
     readonly #failures: LRUCache<string, { error: unknown }> | undefined;
     readonly #localEntries: LRUCache<string, LocalCacheEntry<T>> | undefined;
     readonly #localMaxAgeMilliseconds: number;
@@ -112,11 +116,8 @@ export class VersionedCache<P extends unknown[], T> {
         this.#versionKeyTtlMilliseconds = Math.max((options.redisTtlSeconds ?? 0) * 1000, this.#localMaxAgeMilliseconds)
           + 60 * 60 * 1000;
 
-        for (const dependency of options.dependsOn ?? []) {
-            const entryKeys = dependency.cache.#dependents.get(this);
-            if (entryKeys) entryKeys.add(dependency.entryKey);
-            else dependency.cache.#dependents.set(this, new Set([dependency.entryKey]));
-        }
+        const clearLocal = () => this.#clearLocal();
+        for (const dependency of options.dependsOn ?? []) dependency.addDependent(clearLocal);
     }
 
     // Private methods
@@ -125,8 +126,8 @@ export class VersionedCache<P extends unknown[], T> {
      * 未指定 entryKey 表示本快取全部失效。
      */
     #clearDependentsLocal(entryKey?: string) {
-        for (const [dependent, entryKeys] of this.#dependents) {
-            if (entryKey === undefined || entryKeys.has(entryKey)) dependent.#clearLocal();
+        for (const [clearLocal, entryKeys] of this.#dependents) {
+            if (entryKey === undefined || entryKeys.has(entryKey)) clearLocal();
         }
     }
 
@@ -151,7 +152,7 @@ export class VersionedCache<P extends unknown[], T> {
         const keys = [this.#getRedisKey('cacheVersion')];
         if (entryKey) keys.push(this.#getRedisKey('cacheVersion', entryKey));
         for (const dependency of this.#options.dependsOn ?? []) {
-            keys.push(...dependency.cache.#getVersionKeys(dependency.entryKey));
+            keys.push(...dependency.getVersionKeys());
         }
 
         return keys;
@@ -219,9 +220,14 @@ export class VersionedCache<P extends unknown[], T> {
      * 供其他快取的 dependsOn 使用。
      */
     asDependency(...args: P): VersionedCacheDependency {
+        const entryKey = this.#getEntryKey(args);
         return {
-            cache: this,
-            entryKey: this.#getEntryKey(args),
+            addDependent: (clearLocal) => {
+                const entryKeys = this.#dependents.get(clearLocal);
+                if (entryKeys) entryKeys.add(entryKey);
+                else this.#dependents.set(clearLocal, new Set([entryKey]));
+            },
+            getVersionKeys: () => this.#getVersionKeys(entryKey),
         };
     }
 
