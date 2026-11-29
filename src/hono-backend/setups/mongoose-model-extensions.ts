@@ -1,8 +1,10 @@
 import { addBeforeMongooseModelBuildHook } from '@kikiutils/mongoose/options';
-import type { BaseMongoosePaginateModel } from '@kikiutils/mongoose/types';
+import type {
+    BaseMongooseHydratedDocument,
+    BaseMongoosePaginateModel,
+} from '@kikiutils/mongoose/types';
 import type { Context } from 'hono';
 import type {
-    HydratedDocument,
     ProjectionType,
     QueryFilter,
     QueryOptions,
@@ -19,7 +21,7 @@ declare module '@kikiutils/mongoose/types' {
             filter?: QueryFilter<RawDocType>,
             projection?: null | ProjectionType<RawDocType>,
             options?: null | QueryOptions<RawDocType>,
-        ) => Promise<HydratedDocument<RawDocType, InstanceMethodsAndOverrides, QueryHelpers>>;
+        ) => Promise<BaseMongooseHydratedDocument<RawDocType, InstanceMethodsAndOverrides, QueryHelpers>>;
     }
 }
 
