@@ -1,3 +1,4 @@
+import { addBeforeMongooseModelBuildHook } from '@kikiutils/mongoose/options';
 import type { BaseMongoosePaginateModel } from '@kikiutils/mongoose/types';
 import type { Context } from 'hono';
 import type {
@@ -8,10 +9,8 @@ import type {
     Schema,
 } from 'mongoose';
 
-import * as apiErrors from '../../api-errors';
-import { throwApiError } from '../../libs/api/error';
-
-import { registerModelExtensions } from './_internals';
+import * as apiErrors from '../api-errors';
+import { throwApiError } from '../libs/api/error';
 
 declare module '@kikiutils/mongoose/types' {
     interface BaseMongooseModelStatics<RawDocType, InstanceMethodsAndOverrides = object, QueryHelpers = object> {
@@ -24,7 +23,7 @@ declare module '@kikiutils/mongoose/types' {
     }
 }
 
-registerModelExtensions.push(
+addBeforeMongooseModelBuildHook(
     <
         DocType,
         Model extends BaseMongoosePaginateModel<DocType, InstanceMethodsAndOverrides, QueryHelpers>,

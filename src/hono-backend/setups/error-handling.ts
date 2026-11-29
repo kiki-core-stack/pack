@@ -1,3 +1,4 @@
+import { MongooseUpdateConflictError } from '@kikiutils/mongoose/errors/mongoose-update-conflict-error';
 import type { Logger } from '@kikiutils/shared/logger/types';
 import type {
     Context,
@@ -99,6 +100,7 @@ function toApiError(error: unknown, locale: Locale): ApiError {
     }
 
     if (error instanceof z.ZodError) return toApiValidationError(error.issues, locale);
+    if (error instanceof MongooseUpdateConflictError) return new ApiError(apiErrors.common.conflict, { cause: error });
 
     if (error instanceof HTTPException) {
         const definition = statusToCommonApiErrorMap.get(error.status);
