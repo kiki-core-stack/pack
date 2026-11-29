@@ -1,9 +1,5 @@
 import { Buffer } from 'node:buffer';
-import {
-    createHash,
-    randomBytes,
-    timingSafeEqual,
-} from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 
 // Constants
 const base32Alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
@@ -46,17 +42,4 @@ export function encodeBase32(buffer: Buffer) {
 
 export function generateRandomToken(byteLength = 32) {
     return randomBytes(byteLength).toString('base64url');
-}
-
-export function sha256Hex(value: string) {
-    return createHash('sha256').update(value).digest('hex');
-}
-
-/**
- * 長度不同時回傳 false。
- */
-export function timingSafeEqualStrings(a: string, b: string) {
-    const aBuffer = Buffer.from(a);
-    const bBuffer = Buffer.from(b);
-    return aBuffer.length === bBuffer.length && timingSafeEqual(aBuffer, bBuffer);
 }

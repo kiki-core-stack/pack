@@ -1,9 +1,8 @@
 import { randomBytes } from 'node:crypto';
 
-import {
-    encodeBase32,
-    sha256Hex,
-} from './_internals/crypto';
+import { cryptoSha256 } from '@kikiutils/shared/crypto-hash';
+
+import { encodeBase32 } from './_internals/crypto';
 
 // Constants
 const recoveryCodeCount = 10;
@@ -21,5 +20,5 @@ export function generateAuthRecoveryCodes() {
 }
 
 export function hashAuthRecoveryCode(code: string) {
-    return sha256Hex(code.replaceAll(/[\s-]/g, '').toUpperCase());
+    return cryptoSha256(code.replaceAll(/[\s-]/g, '').toUpperCase());
 }

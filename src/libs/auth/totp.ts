@@ -5,11 +5,11 @@ import {
 } from 'node:crypto';
 
 import { EnhancedDate } from '@kikiutils/shared/classes/enhanced-date';
+import { timingSafeEqualStrings } from '@kikiutils/shared/crypto-hash';
 
 import {
     decodeBase32,
     encodeBase32,
-    timingSafeEqualStrings,
 } from './_internals/crypto';
 
 // Constants

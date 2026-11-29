@@ -1,11 +1,12 @@
 import { randomInt } from 'node:crypto';
 
+import {
+    cryptoSha256,
+    timingSafeEqualStrings,
+} from '@kikiutils/shared/crypto-hash';
+
 import { redisClient } from '../../connections/redis';
 
-import {
-    sha256Hex,
-    timingSafeEqualStrings,
-} from './_internals/crypto';
 import { authRedisKey } from './_internals/redis';
 import {
     clearAuthAttempts,
@@ -37,7 +38,7 @@ export async function createAuthCode(realmName: string, purpose: string, subject
 }
 
 function hashCode(realmName: string, purpose: string, subject: string, code: string) {
-    return sha256Hex(`${realmName}:${purpose}:${subject}:${code}`);
+    return cryptoSha256(`${realmName}:${purpose}:${subject}:${code}`);
 }
 
 function toAttemptsKey(purpose: string, subject: string) {
@@ -46,7 +47,7 @@ function toAttemptsKey(purpose: string, subject: string) {
 
 // subject 可能含有用戶端輸入的字串，雜湊後再作為 Redis key 以固定長度。
 function toCodeKey(realmName: string, purpose: string, subject: string) {
-    return authRedisKey(realmName, 'code', purpose, sha256Hex(subject));
+    return authRedisKey(realmName, 'code', purpose, cryptoSha256(subject));
 }
 
 /**

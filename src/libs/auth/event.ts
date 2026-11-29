@@ -2,10 +2,7 @@ import { AuthEventModel } from '../../models/auth/event';
 import { logger } from '../_internals/logger';
 
 import type { AuthRealm } from './realm';
-import type {
-    AuthPrincipal,
-    RecordAuthEventInput,
-} from './types';
+import type { RecordAuthEventInput } from './types';
 
 // Constants
 const maxAuthUserAgentLength = 512;
@@ -15,7 +12,7 @@ const maxAuthUserAgentLength = 512;
 /**
  * 寫入驗證事件並呼叫 realm 的 `onEvent`。寫入或回呼失敗只記錄錯誤，不讓原本的操作失敗。
  */
-export async function recordAuthEvent<P extends AuthPrincipal>(realm: AuthRealm<P>, input: RecordAuthEventInput) {
+export async function recordAuthEvent(realm: Pick<AuthRealm, 'name' | 'onEvent'>, input: RecordAuthEventInput) {
     try {
         await AuthEventModel.create({
             actorPrincipalId: input.actor?.principalId ?? input.principalId,

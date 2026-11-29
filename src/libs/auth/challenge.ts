@@ -1,9 +1,8 @@
+import { cryptoSha256 } from '@kikiutils/shared/crypto-hash';
+
 import { redisClient } from '../../connections/redis';
 
-import {
-    generateRandomToken,
-    sha256Hex,
-} from './_internals/crypto';
+import { generateRandomToken } from './_internals/crypto';
 import { authRedisKey } from './_internals/redis';
 
 export type AuthChallengeType = 'passwordReset' | 'secondFactor' | 'totpSetup' | 'verificationGrant' | 'webauthn';
@@ -60,5 +59,5 @@ function parseChallenge<D>(value: null | string) {
 }
 
 function toChallengeKey(realmName: string, type: AuthChallengeType, id: string) {
-    return authRedisKey(realmName, 'challenge', type, sha256Hex(id));
+    return authRedisKey(realmName, 'challenge', type, cryptoSha256(id));
 }

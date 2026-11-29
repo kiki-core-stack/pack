@@ -1,16 +1,14 @@
+import { cryptoSha256 } from '@kikiutils/shared/crypto-hash';
+
 import { redisClient } from '../../connections/redis';
 import { AuthEventType } from '../../constants/auth';
 import type { AuthFactor } from '../../types/auth';
 
-import { sha256Hex } from './_internals/crypto';
 import { authRedisKey } from './_internals/redis';
 import { AuthError } from './error';
 import { recordAuthEvent } from './event';
 import type { AuthRealm } from './realm';
-import type {
-    AuthPrincipal,
-    AuthRequestInfo,
-} from './types';
+import type { AuthRequestInfo } from './types';
 
 type AuthAttemptKind = keyof typeof authRateLimits;
 
@@ -104,8 +102,8 @@ export async function consumeAuthAttempt(realmName: string, kind: AuthAttemptKin
 /**
  * 以帳號為維度的 `consumeAuthAttempt`；第一次超過門檻時寫入一筆 `RateLimited` 事件。
  */
-export async function consumeAuthPrincipalAttempt<P extends AuthPrincipal>(
-    realm: AuthRealm<P>,
+export async function consumeAuthPrincipalAttempt(
+    realm: Pick<AuthRealm, 'name' | 'onEvent'>,
     kind: AuthAttemptKind,
     principalId: string,
     factor: AuthFactor,
@@ -123,8 +121,8 @@ export async function consumeAuthPrincipalAttempt<P extends AuthPrincipal>(
 /**
  * 執行會計數的驗證 `verify`；它第一次超過門檻時寫入一筆 `RateLimited` 事件。
  */
-export async function recordAuthRateLimitAround<T, P extends AuthPrincipal>(
-    realm: AuthRealm<P>,
+export async function recordAuthRateLimitAround<T>(
+    realm: Pick<AuthRealm, 'name' | 'onEvent'>,
     principalId: string,
     factor: AuthFactor,
     request: AuthRequestInfo | undefined,
@@ -151,5 +149,5 @@ export async function recordAuthRateLimitAround<T, P extends AuthPrincipal>(
 
 // key 可能含有用戶端輸入的字串，雜湊後再作為 Redis key 以固定長度。
 function toAttemptsKey(realmName: string, kind: string, key: string) {
-    return authRedisKey(realmName, 'attempts', kind, sha256Hex(key));
+    return authRedisKey(realmName, 'attempts', kind, cryptoSha256(key));
 }

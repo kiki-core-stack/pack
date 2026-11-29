@@ -159,8 +159,7 @@ export interface AuthRealmOptions<P extends AuthPrincipal = AuthPrincipal> {
 }
 
 // Constants/Variables
-// eslint-disable-next-line ts/no-explicit-any -- AuthRealm is invariant in its principal type; the registry holds realms of different principal types.
-const authRealms = new Map<string, AuthRealm<any>>();
+const authRealmNames = new Set<string>();
 
 // Functions
 
@@ -169,7 +168,7 @@ const authRealms = new Map<string, AuthRealm<any>>();
  */
 export function defineAuthRealm<P extends AuthPrincipal>(options: AuthRealmOptions<P>): AuthRealm<P> {
     if (!/^[a-z][\da-z-]*$/.test(options.name)) throw new Error(`Invalid auth realm name: ${options.name}`);
-    if (authRealms.has(options.name)) throw new Error(`Duplicate auth realm: ${options.name}`);
+    if (authRealmNames.has(options.name)) throw new Error(`Duplicate auth realm: ${options.name}`);
     if (!options.cookieName.startsWith('__Host-')) {
         throw new Error(`Auth realm ${options.name} cookie name must start with __Host-`);
     }
@@ -188,10 +187,6 @@ export function defineAuthRealm<P extends AuthPrincipal>(options: AuthRealmOptio
         webauthn: options.webauthn && { rpId: new URL(options.origin).hostname },
     };
 
-    authRealms.set(realm.name, realm);
+    authRealmNames.add(realm.name);
     return realm;
-}
-
-export function getAuthRealm(name: string) {
-    return authRealms.get(name);
 }

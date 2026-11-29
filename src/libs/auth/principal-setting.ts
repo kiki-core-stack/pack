@@ -10,7 +10,6 @@ import type { AuthSecondFactor } from '../../types/auth';
 
 import { generateRandomToken } from './_internals/crypto';
 import type { AuthRealm } from './realm';
-import type { AuthPrincipal } from './types';
 
 export interface AuthPrincipalSettingMutation<Result> {
     result: Result;
@@ -33,7 +32,7 @@ export interface AuthPrincipalSettingMutationOptions {
 const maxMutationAttempts = 5;
 
 // Functions
-export async function deleteAuthPrincipalSetting<P extends AuthPrincipal>(realm: AuthRealm<P>, principalId: string | Types.ObjectId) {
+export async function deleteAuthPrincipalSetting(realm: Pick<AuthRealm, 'name'>, principalId: string | Types.ObjectId) {
     await AuthPrincipalSettingModel.deleteOne({
         principalId,
         realm: realm.name,
@@ -43,7 +42,7 @@ export async function deleteAuthPrincipalSetting<P extends AuthPrincipal>(realm:
 /**
  * 讀取帳號設定；尚未建立時回傳 undefined，視為全部預設值。
  */
-export async function findAuthPrincipalSetting<P extends AuthPrincipal>(realm: AuthRealm<P>, principalId: string | Types.ObjectId) {
+export async function findAuthPrincipalSetting(realm: Pick<AuthRealm, 'name'>, principalId: string | Types.ObjectId) {
     return await AuthPrincipalSettingModel
         .findOne({
             principalId,
@@ -55,7 +54,7 @@ export async function findAuthPrincipalSetting<P extends AuthPrincipal>(realm: A
 /**
  * 讀取帳號設定，不存在時建立；建立時一律產生 WebAuthn user handle。
  */
-export async function getOrCreateAuthPrincipalSetting<P extends AuthPrincipal>(realm: AuthRealm<P>, principalId: string | Types.ObjectId) {
+export async function getOrCreateAuthPrincipalSetting(realm: Pick<AuthRealm, 'name'>, principalId: string | Types.ObjectId) {
     return await AuthPrincipalSettingModel
         .findOneAndUpdate(
             {
@@ -74,15 +73,15 @@ export async function getOrCreateAuthPrincipalSetting<P extends AuthPrincipal>(r
 /**
  * 帳號是否已綁定可獨立使用的第二因子（passkey 或 TOTP）；救援碼只是它們的備援。
  */
-export function hasAuthSecondFactor<P extends AuthPrincipal>(realm: AuthRealm<P>, setting?: AuthPrincipalSetting) {
+export function hasAuthSecondFactor(realm: Pick<AuthRealm, 'webauthn'>, setting?: AuthPrincipalSetting) {
     return !!setting && (!!setting.totp || (!!realm.webauthn && setting.passkeys.length > 0));
 }
 
-export async function isAuthTwoFactorRequired<P extends AuthPrincipal>(realm: AuthRealm<P>, setting?: AuthPrincipalSetting) {
+export async function isAuthTwoFactorRequired(realm: Pick<AuthRealm, 'getConfig'>, setting?: AuthPrincipalSetting) {
     return (await realm.getConfig()).twoFactorRequired || !!setting?.twoFactorEnforced || !!setting?.twoFactorEnabled;
 }
 
-export function listAuthSecondFactors<P extends AuthPrincipal>(realm: AuthRealm<P>, setting?: AuthPrincipalSetting) {
+export function listAuthSecondFactors(realm: Pick<AuthRealm, 'webauthn'>, setting?: AuthPrincipalSetting) {
     const factors: AuthSecondFactor[] = [];
     if (!setting || !hasAuthSecondFactor(realm, setting)) return factors;
     if (realm.webauthn && setting.passkeys.length) factors.push('passkey');
@@ -98,8 +97,8 @@ export function listAuthSecondFactors<P extends AuthPrincipal>(realm: AuthRealm<
  *
  * 登入時的原子更新（TOTP 時間步、救援碼使用、passkey 計數器）不影響上述判斷，不經過這裡。
  */
-export async function mutateAuthPrincipalSetting<Result, P extends AuthPrincipal>(
-    realm: AuthRealm<P>,
+export async function mutateAuthPrincipalSetting<Result>(
+    realm: Pick<AuthRealm, 'name'>,
     principalId: string | Types.ObjectId,
     mutate: (setting: AuthPrincipalSetting) => Promisable<AuthPrincipalSettingMutation<Result>>,
     { beforeWrite }: AuthPrincipalSettingMutationOptions = {},

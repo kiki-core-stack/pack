@@ -10,7 +10,7 @@ import type {
 } from './types';
 
 // Functions
-export async function assertAuthIpAccess<P extends AuthPrincipal>(realm: AuthRealm<P>, request: AuthRequestInfo, principalId?: string) {
+export async function assertAuthIpAccess(realm: Pick<AuthRealm, 'scope'>, request: AuthRequestInfo, principalId?: string) {
     const result = await checkPlatformIpAccessPolicy(request.ip, realm.scope, principalId);
     if (!result.allowed) throw new AuthError('forbidden');
 }
