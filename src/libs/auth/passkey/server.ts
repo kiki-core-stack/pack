@@ -29,7 +29,7 @@ import type { AuthRealm } from '../realm';
 import type { AuthPrincipal } from '../types';
 
 /**
- * WebAuthn 挑戰的用途；驗證時必須與目前的操作相符。
+ * Purpose of the WebAuthn challenge; must match the current operation on verification.
  */
 export type AuthPasskeyChallengePurpose = 'login' | 'registration' | 'secondFactor' | 'verification';
 
@@ -37,25 +37,22 @@ interface AuthPasskeyChallenge {
     challenge: string;
 
     /**
-     * 挑戰綁定的帳號；未登入的 passkey 登入沒有綁定帳號。
+     * Account the challenge is bound to; passkey login while not logged in has no bound account.
      */
     principalId?: string;
     purpose: AuthPasskeyChallengePurpose;
 
     /**
-     * 開始綁定的工作階段，只有它能完成綁定；只用於 `registration`。
+     * Session that started the binding; only it can complete the binding. Used only for `registration`.
      */
     sessionId?: string;
 }
 
-// Constants
 export const maxAuthPasskeysPerPrincipal = 10;
 
-// Functions
-
 /**
- * 產生 passkey 驗證的選項。登入時不綁定帳號，由用戶端選擇 discoverable credential；
- * 其餘用途綁定帳號，只允許該帳號已綁定的憑證。
+ * Generates options for passkey verification. Login does not bind an account and lets the client choose a discoverable
+ * credential; other purposes bind the account and allow only credentials that account has bound.
  */
 export async function createAuthPasskeyAuthenticationOptions(
     realm: Pick<AuthRealm, 'name' | 'webauthn'>,
@@ -133,7 +130,8 @@ export async function createAuthPasskeyRegistrationOptions<P extends AuthPrincip
 }
 
 /**
- * 以用戶端回傳的 user handle 找出帳號設定。回傳值尚未經過驗證，只用於在驗證前取得帳號（例如讀取世代計數）。
+ * Finds the account setting from the user handle returned by the client. The result is not yet verified and is used
+ * only to obtain the account before verification (e.g. to read the generation counter).
  */
 export async function findAuthPrincipalSettingByPasskeyResponse(
     realm: Pick<AuthRealm, 'name'>,
@@ -155,7 +153,8 @@ function getRealmWebauthn(realm: Pick<AuthRealm, 'webauthn'>) {
 }
 
 /**
- * 驗證 passkey 並回傳所使用的憑證。挑戰讀取即刪除，失敗也不可重用。
+ * Verifies a passkey and returns the credential used. The challenge is read-and-delete and cannot be reused even on
+ * failure.
  */
 export async function verifyAuthPasskeyAuthentication(
     realm: Pick<AuthRealm, 'name' | 'origin' | 'webauthn'>,
@@ -174,7 +173,8 @@ export async function verifyAuthPasskeyAuthentication(
     ) throw new AuthError('passkeyVerificationFailed');
 
     const passkey = setting.passkeys.find((passkey) => passkey.credentialId === response.id);
-    // 與其他失敗分開回報：前端據此通知密碼管理工具移除這把已不存在的密碼金鑰。
+    // Reported separately from other failures: the frontend uses it to tell the password manager to remove this passkey
+    // that no longer exists.
     if (!passkey) throw new AuthError('passkeyUnknown');
 
     let newCounter: number;
@@ -199,8 +199,9 @@ export async function verifyAuthPasskeyAuthentication(
         throw new AuthError('passkeyVerificationFailed', { cause: error });
     }
 
-    // 新舊計數器皆為 0 時不檢查（同步型 passkey 恆為 0）；任一非 0 時套件已確認新值大於舊值。
-    // 以舊值作為更新條件，並行送出的同一個憑證只有一個能通過。
+    // Not checked when both the old and new counters are 0 (synced passkeys are always 0); when either is non-zero, the
+    // package has already confirmed the new value is greater than the old one.
+    // Using the old value as the update condition, of concurrent submissions of the same credential only one passes.
     const updateResult = await AuthPrincipalSettingModel.updateOne(
         {
             _id: setting._id,
@@ -224,7 +225,8 @@ export async function verifyAuthPasskeyAuthentication(
 }
 
 /**
- * 驗證 passkey 的註冊並回傳要綁定的 passkey；寫入帳號設定由呼叫端負責。
+ * Verifies a passkey registration and returns the passkey to bind; writing it into the account setting is the caller's
+ * responsibility.
  */
 export async function verifyAuthPasskeyRegistration(
     realm: Pick<AuthRealm, 'name' | 'origin' | 'webauthn'>,

@@ -14,8 +14,6 @@ import { getRequestLocale } from '../../middlewares/locale-detector';
 import { toApiValidationError } from './_internals/validation';
 import { ApiError } from './error';
 
-// Classes
-
 /**
  * `validationFailed` for one field whose message is translated when the response is built, so it can be thrown
  * without the request context.
@@ -41,8 +39,6 @@ class FieldValidationApiError extends ApiError<typeof apiErrors.common.validatio
         };
     }
 }
-
-// Functions
 
 /**
  * `routeValidator` (hono-openapi `validator`) that throws `validationFailed` with the issues translated into the

@@ -1,6 +1,5 @@
 import type { Locale } from '../types/i18n';
 
-// Constants/Variables
 export const defaultLocale = 'zh-TW' satisfies Locale;
 
 /**
@@ -22,8 +21,6 @@ export const localeDefinitions = [
 ] as const;
 
 const supportedLocales: readonly Locale[] = localeDefinitions.map(({ code }) => code);
-
-// Functions
 
 /**
  * Picks the supported locale that best matches an `Accept-Language` header: by quality, an exact tag first and then

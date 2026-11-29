@@ -11,16 +11,15 @@ interface SecretEncryptionKey {
     key: Buffer;
 }
 
-// Constants/Variables
 const ciphertextVersion = 'v1';
 const minKeyByteLength = 32;
 let secretEncryptionKeys: SecretEncryptionKey[] | undefined;
 
-// Functions
-
 /**
- * 解密 `encryptAuthSecret` 的輸出；找不到對應金鑰或內容被竄改時回傳 undefined。
- * `outdated` 為 true 表示密文不是用第一把金鑰加密，呼叫端應在驗證成功後重新加密。
+ * Decrypts the output of `encryptAuthSecret`; returns undefined when the matching key is not found or the content was
+ * tampered with.
+ * `outdated` being true means the ciphertext was not encrypted with the first key, and the caller should re-encrypt
+ * after successful verification.
  */
 export function decryptAuthSecret(ciphertext: string, context: string) {
     const [
@@ -49,15 +48,17 @@ export function decryptAuthSecret(ciphertext: string, context: string) {
             ]).toString(),
         };
     } catch {
-        // 解密失敗時不回傳秘密，與無法辨識密文或找不到金鑰的情況一致。
+        // On decryption failure the secret is not returned, consistent with unrecognized ciphertext or a missing key.
     }
 }
 
 /**
- * 以 AES-256-GCM 加密要存進資料庫的秘密（例如 TOTP 密鑰）。
- * `context` 綁定密文的用途與擁有者（例如 `totp:<realm>:<principalId>`），解密時必須相同。
+ * Encrypts a secret to be stored in the database (e.g. a TOTP secret) with AES-256-GCM.
+ * `context` binds the ciphertext's purpose and owner (e.g. `totp:<realm>:<principalId>`) and must be the same when
+ * decrypting.
  *
- * 密文格式：`v1.<金鑰識別碼>.<iv>.<authTag>.<data>`；金鑰識別碼由金鑰本身衍生，解密時直接選對應的金鑰。
+ * Ciphertext format: `v1.<keyId>.<iv>.<authTag>.<data>`; the key ID is derived from the key itself, so decryption
+ * selects the matching key directly.
  */
 export function encryptAuthSecret(value: string, context: string) {
     const key = getAuthSecretEncryptionKeys()[0]!;
@@ -79,9 +80,9 @@ export function encryptAuthSecret(value: string, context: string) {
 }
 
 /**
- * 環境變數 `AUTH_SECRET_ENCRYPTION_KEYS`，格式與 `COOKIE_SESSION_KEYS` 相同：以逗號分隔、每項去除前後空白，
- * 每項為至少 32 bytes 的任意字串，以 HKDF-SHA256 衍生為 AES-256 金鑰。第一把用於加密，其餘只用於解密。
- * 定義 realm 時就會讀取，設定有誤在啟動時即失敗。
+ * Environment variable `AUTH_SECRET_ENCRYPTION_KEYS`, in the same format as `COOKIE_SESSION_KEYS`: comma-separated,
+ * each item trimmed of leading and trailing whitespace, each an arbitrary string of at least 32 bytes, derived into an
+ * AES-256 key with HKDF-SHA256. The first key is used for encryption; the rest only for decryption.
  */
 export function getAuthSecretEncryptionKeys() {
     if (secretEncryptionKeys) return secretEncryptionKeys;

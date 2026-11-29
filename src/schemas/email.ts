@@ -1,9 +1,6 @@
 import { EmailProviderCode } from '../constants/email';
 import * as z from '../libs/zod';
 
-/**
- * Email provider configs by `code`; `emailProviderConfigVariants.inputSchema(shape)` validates provider inputs.
- */
 export const emailProviderConfigVariants = z.discriminatedMap(
     'code',
     'config',

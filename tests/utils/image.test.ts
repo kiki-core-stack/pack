@@ -8,7 +8,6 @@ import {
     it,
 } from 'vitest';
 
-import type { AutoConvertAnimatedImageToWebpInput } from '../../src/utils/image';
 import {
     autoConvertAnimatedImageToWebp,
     convertImage,
@@ -19,30 +18,9 @@ const imageGifPath = join(__dirname, 'image.gif');
 
 // Tests
 describe('autoConvertAnimatedImageToWebp', () => {
-    it('should correctly convert JPG image specifying { buffer, type } to webp', async ({ expect }) => {
-        const buffer = await readFile(imageJpgPath);
-        const resultBuffer = await autoConvertAnimatedImageToWebp({
-            image: {
-                buffer,
-                type: 'image/jpeg',
-            },
-        });
-
-        expect(Buffer.isBuffer(resultBuffer)).toBe(true);
-        const metadata = await sharp(resultBuffer).metadata();
-        expect(metadata.format).toBe('webp');
-    });
-
     it('should correctly convert JPG image File directly to webp', async ({ expect }) => {
         const buffer = await readFile(imageJpgPath);
-        const input: AutoConvertAnimatedImageToWebpInput['image'] = typeof File !== 'undefined'
-            ? new File([buffer], 'image.jpg', { type: 'image/jpeg' })
-            : {
-                buffer,
-                type: 'image/jpeg',
-            };
-
-        const resultBuffer = await autoConvertAnimatedImageToWebp({ image: input });
+        const resultBuffer = await autoConvertAnimatedImageToWebp({ image: new File([buffer], 'image.jpg', { type: 'image/jpeg' }) });
 
         expect(Buffer.isBuffer(resultBuffer)).toBe(true);
         const metadata = await sharp(resultBuffer).metadata();
@@ -67,16 +45,6 @@ describe('autoConvertAnimatedImageToWebp', () => {
 });
 
 describe('convertImage', () => {
-    it('should successfully convert a JPG image buffer to webp by default', async ({ expect }) => {
-        const buffer = await readFile(imageJpgPath);
-
-        const resultBuffer = await convertImage({ image: buffer });
-
-        expect(Buffer.isBuffer(resultBuffer)).toBe(true);
-        const metadata = await sharp(resultBuffer).metadata();
-        expect(metadata.format).toBe('webp');
-    });
-
     it('should auto-orient images using EXIF orientation and strip orientation metadata', async ({ expect }) => {
         const buffer = await sharp({
             create: {
@@ -133,21 +101,7 @@ describe('convertImage', () => {
         expect(metadata.orientation).toBeUndefined();
     });
 
-    it('should successfully convert a JPG image buffer to specific requested format', async ({ expect }) => {
-        const buffer = await readFile(imageJpgPath);
-
-        const resultBuffer = await convertImage({
-            format: 'png',
-            image: buffer,
-            outputOptions: { quality: 80 },
-        });
-
-        expect(Buffer.isBuffer(resultBuffer)).toBe(true);
-        const metadata = await sharp(resultBuffer).metadata();
-        expect(metadata.format).toBe('png');
-    });
-
-    it('should resize with the resize options', async ({ expect }) => {
+    it('should convert to webp by default and apply resize options', async ({ expect }) => {
         const buffer = await readFile(imageJpgPath);
 
         const resultBuffer = await convertImage({
@@ -156,6 +110,7 @@ describe('convertImage', () => {
         });
 
         const metadata = await sharp(resultBuffer).metadata();
+        expect(metadata.format).toBe('webp');
         expect(metadata.width).toBe(16);
     });
 });

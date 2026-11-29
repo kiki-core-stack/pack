@@ -9,17 +9,17 @@ import type {
     AuthSession,
 } from './types';
 
-// Functions
 export async function assertAuthIpAccess(realm: Pick<AuthRealm, 'scope'>, request: AuthRequestInfo, principalId?: string) {
     const result = await checkPlatformIpAccessPolicy(request.ip, realm.scope, principalId);
     if (!result.allowed) throw new AuthError('forbidden');
 }
 
 /**
- * 驗證長連線（例如 ws.io）所帶的 token，供握手與連線期間的定期重新驗證使用。
- * 無效時回傳 undefined，IP 不允許時拋出 `forbidden`。
+ * Verifies the token carried by a long-lived connection (e.g. ws.io), used for the handshake and for periodic
+ * re-verification during the connection. Returns undefined when invalid; throws `forbidden` when the IP is not allowed.
  *
- * 不順延工作階段：連線存活不算活動，閒置逾時只看 HTTP 請求。`Origin` 檢查由接受連線的服務在握手時自行處理。
+ * Does not extend the session: a live connection does not count as activity, and the idle timeout considers only HTTP
+ * requests. The `Origin` check is handled by the service accepting the connection during the handshake.
  */
 export async function authenticateAuthConnection<P extends AuthPrincipal>(
     realm: AuthRealm<P>,

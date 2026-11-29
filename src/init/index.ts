@@ -6,8 +6,6 @@ import { logger } from '../libs/_internals/logger';
 import { ensureAdmin } from './_internals/ensure-admin';
 import { initTasks } from './tasks';
 
-// Functions
-
 /**
  * There is no lock between processes: only one process may run this at a time, before the services relying on its
  * results start serving.

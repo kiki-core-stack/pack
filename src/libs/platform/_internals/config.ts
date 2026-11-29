@@ -4,7 +4,6 @@ import { platformConfigVariants } from '../../../schemas/platform';
 import type { PlatformConfigByScope } from '../../../types/platform';
 import { VersionedCache } from '../../redis/versioned-cache';
 
-// Constants/Variables
 export const platformConfigCache = new VersionedCache({
     failureTtlSeconds: 3,
     key: (scope: PlatformScope) => scope.toString(),
@@ -16,7 +15,6 @@ export const platformConfigCache = new VersionedCache({
     name: 'platform:config',
 });
 
-// Functions
 export async function getUncachedPlatformConfig<S extends PlatformScope>(scope: S) {
     const platformConfig = await PlatformConfigModel.findOne({ scope }).select('config').lean();
     if (!platformConfig) throw new Error(`Platform config not found for scope ${scope}`);

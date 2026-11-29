@@ -25,7 +25,8 @@ export enum AuthEventType {
 export const authVerificationHeaderName = 'x-auth-verification';
 
 /**
- * 登入或高危操作驗證所使用的因子。`code` 是 realm 寄出的一次性驗證碼，`external` 是由外部驗證的身分（例如 OAuth）。
+ * Factors used for sign-in or high-risk operation verification. `code` is a one-time code sent by the realm;
+ * `external` is an identity verified externally (e.g. OAuth).
  */
 export const authFactors = [
     'code',
@@ -43,7 +44,8 @@ export const authSecondFactors = [
 ] as const;
 
 /**
- * 內建需要高危操作驗證的操作名稱；用戶端以此取得一次性憑據。
+ * Built-in operation names that require high-risk operation verification; clients use them to obtain a one-time
+ * credential.
  */
 export const authVerificationOperations = {
     addFactor: 'auth.addFactor',

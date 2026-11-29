@@ -14,8 +14,6 @@ export const packLocaleCatalogs: LocaleCatalogs<PackMessages> = {
     'zh-TW': zhTW,
 };
 
-// Functions
-
 export function selectLocaleCatalogs<T, R>(catalogs: LocaleCatalogs<T>, select: (messages: T) => R): LocaleCatalogs<R> {
     return mapValues(catalogs, select);
 }

@@ -14,7 +14,8 @@ export namespace WsIoEvents {
 
     export interface ToServer {
         /**
-         * 工作階段被踢除（realm 的 `onSessionsRevoked`）；ws.io-server 中斷綁在這些工作階段上的連線。
+         * A session was kicked (the realm's `onSessionsRevoked`); ws.io-server drops the connections bound to those
+         * sessions.
          */
         [WsIoEventNames.ToServer.AuthSessionsRevoked]: (
             realm: string,

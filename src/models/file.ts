@@ -56,10 +56,9 @@ const schema = new Schema<File, FileModel>(
 
 const cacheHitQueries = new WeakSet<FileQuery>();
 
-// Functions
-
 /**
- * 只快取單純以 _id（findOne）或 _id.$in（find）查詢的非 lean 查詢；projection 排除 _id 時不快取。
+ * Only non-lean queries that look up purely by `_id` (`findOne`) or `_id.$in` (`find`) are cached; queries whose
+ * projection excludes `_id` are not cached.
  */
 function getCacheableFileIds(query: FileQuery, op: 'find' | 'findOne') {
     if (query.mongooseOptions().lean) return;
@@ -83,9 +82,10 @@ function serializeProjection(projection: null | ProjectionFields<File> | undefin
 }
 
 /**
- * File 文件不可變，因此以本機 LRU 快取，不需要失效機制。
- * Mongoose 沒有讓 query pre hook 回傳結果的公開 API（skipMiddlewareFunction 不適用於 query hook），
- * 命中時改寫內部的 _find／_findOne 略過查詢；已於 Mongoose 9.12.1 驗證，升級時需重新確認。
+ * File documents are immutable, so they are cached in a local LRU with no invalidation mechanism.
+ * Mongoose has no public API for a query pre hook to return a result (`skipMiddlewareFunction` does not apply to query
+ * hooks), so on a hit the untyped internal `_find`/`_findOne` are overridden to skip the query; recheck when
+ * upgrading Mongoose.
  */
 for (const op of [
     'find',
@@ -109,7 +109,6 @@ for (const op of [
 
             const files = allFileData.map((fileData) => FileModel.hydrate(fileData, hydrateProjection));
             cacheHitQueries.add(this);
-            // Replaces mongoose's internal `_find` / `_findOne` (untyped) so the query resolves from the cache.
             Object.assign(this, { [`_${op}`]: async () => op === 'find' ? files : files[0] });
         },
     );

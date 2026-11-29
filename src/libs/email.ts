@@ -9,7 +9,6 @@ import type { EmailSenderIdentityDocument } from '../models/email/sender-identit
 
 import { createJobOutboxEvents } from './job';
 
-// Functions
 export async function enqueueEmailSendJobs(
     senderIdentity: EmailSenderIdentityDocument | EmailSenderIdentityKey,
     to: Arrayable<string>,

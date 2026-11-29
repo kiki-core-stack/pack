@@ -16,10 +16,7 @@ import {
 } from '../_internals/route';
 import type { AuthRoutesContext } from '../_internals/route';
 
-// Constants
 const { createHandlers } = createFactory();
-
-// Functions
 
 /**
  * Resetting a forgotten password without logging in, for realms with a messenger: request a token for an account,
@@ -45,7 +42,7 @@ export function createAuthPasswordResetRoutes<P extends AuthPrincipal>({ getRequ
             ),
         ),
         /**
-         * Always succeeds, whether or not the account exists.
+         * Responds the same whether or not the account exists.
          */
         request: defineAuthRoute(
             { noLoginRequired: true },

@@ -25,15 +25,14 @@ export type AuthErrorCode =
 
 interface AuthErrorOptions extends ErrorOptions {
     /**
-     * 隨錯誤回傳給用戶端的資料。
+     * Data returned to the client along with the error.
      */
     data?: AuthVerificationRequiredErrorData;
 }
 
-// Classes
-
 /**
- * auth 流程的可預期失敗。HTTP 回應由 `hono-backend` 的錯誤處理依 `code` 對應到 API 錯誤。
+ * Expected failures of the auth flow. The `hono-backend` error handler maps `code` to an API error in the HTTP
+ * response.
  */
 export class AuthError extends Error {
     readonly code: AuthErrorCode;

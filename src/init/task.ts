@@ -21,8 +21,6 @@ export interface TransactionalInitTask {
     transaction: true;
 }
 
-// Functions
-
 /**
  * Defines a task run on every system initialization, so it must be safe to run again: check the current state and
  * change only what is missing. One-off data migrations do not belong here; run them as scripts when deploying.

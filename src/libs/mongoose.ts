@@ -23,10 +23,9 @@ import {
     verifyPasswordWithArgon2,
 } from './password-argon2';
 
-// Constants
-
 /**
- * 允許涉及雜湊欄位的更新運算子；$set、$setOnInsert 會被雜湊，$unset 只移除欄位。
+ * Update operators allowed on hashed fields; `$set` and `$setOnInsert` values are hashed, `$unset` only removes the
+ * field.
  */
 const allowedUpdateOperators = new Set([
     '$set',
@@ -34,19 +33,19 @@ const allowedUpdateOperators = new Set([
     '$unset',
 ]);
 
-// Functions
-
 /**
- * 寫入時以 argon2id 雜湊指定的頂層欄位，並為每個欄位產生 `verify<Field>` 文件方法。
+ * Hashes the given top-level fields with argon2id on write and generates a `verify<Field>` document method for each
+ * field.
  *
- * 處理 save、insertMany、update 類（頂層欄位、$set、$setOnInsert）與 replace 類操作；
- * 無法安全雜湊的寫入（aggregation pipeline 更新、bulkWrite、其他更新運算子）只要涉及這些欄位就拋錯，避免明文寫入。
- * 欄位值必須是字串，undefined 視為未設定。
+ * Handles save, insertMany, update-style (top-level fields, `$set`, `$setOnInsert`) and replace-style operations;
+ * writes that cannot be hashed safely (aggregation pipeline updates, bulkWrite, other update operators) throw when they
+ * touch these fields, to avoid writing plaintext.
+ * Field values must be strings; undefined is treated as unset.
  *
- * `verify<Field>` 在欄位未被查詢時拋錯；比對成功且雜湊參數過時時，會以新參數重新雜湊並寫回（失敗只記錄錯誤）。
+ * `verify<Field>` throws when the field was not selected by the query. On a successful match with outdated hash
+ * parameters, it rehashes with the new parameters and writes it back (failures are only logged).
  */
 export function registerMongooseSchemaArgon2HashFieldHandlers<DocType, M>(schema: Schema<DocType, M>, fields: string[]) {
-    // Functions
     function hasAnyField(value: unknown) {
         return isPlainObject(value) && fields.some((field) => objectHasOwn(value, field));
     }
@@ -63,7 +62,6 @@ export function registerMongooseSchemaArgon2HashFieldHandlers<DocType, M>(schema
         return await hashPasswordWithArgon2(value);
     }
 
-    // Register middlewares
     schema.pre(
         'save',
         async function () {
@@ -104,7 +102,7 @@ export function registerMongooseSchemaArgon2HashFieldHandlers<DocType, M>(schema
 
             for (const [key, value] of objectEntries(update)) {
                 if (!key.startsWith('$') || allowedUpdateOperators.has(key)) continue;
-                // $rename 的目標欄位在值而不是 key。
+                // The target field of `$rename` is in the value, not the key.
                 const writesField = key === '$rename'
                     ? isPlainObject(value) && objectValues(value).some((target) => typeof target === 'string' && fields.includes(target))
                     : hasAnyField(value);
@@ -148,7 +146,6 @@ export function registerMongooseSchemaArgon2HashFieldHandlers<DocType, M>(schema
         },
     );
 
-    // Register methods
     for (const field of fields) {
         schema.method(
             `verify${upperFirst(field)}`,

@@ -13,14 +13,12 @@ import { SmsTwSmsProvider } from './tw-sms';
 
 export type LeanedSmsProvider = GetLeanResultType<SmsProvider, SmsProviderDocument, 'findOne'>;
 
-// Constants/Variables
 const instances = new Map<string, BaseSmsProvider<SmsProviderCode>>();
 const providerCodeToInstanceClassMap = {
     [SmsProviderCode.Mitake]: SmsMitakeProvider,
     [SmsProviderCode.TwSms]: SmsTwSmsProvider,
 } as const;
 
-// Functions
 export async function closeSmsProviderInstances() {
     const results = await Promise.allSettled(
         [...instances.values()].map(async (instance) => await Promise.resolve().then(() => instance.close())),

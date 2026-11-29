@@ -20,7 +20,7 @@ interface SharedCacheValue<T> {
 
 export interface VersionedCacheDependency {
     /**
-     * 被依賴的條目在同一實例內失效時呼叫 `clearLocal`。
+     * Registers `clearLocal`, which is called when a depended-on entry is invalidated within the same instance.
      */
     readonly addDependent: (clearLocal: () => void) => void;
     readonly getVersionKeys: () => string[];
@@ -28,24 +28,27 @@ export interface VersionedCacheDependency {
 
 export interface VersionedCacheOptions<P extends unknown[], T> {
     /**
-     * 依賴的其他快取條目；任一版本號變更即視為本快取失效。
-     * 同一實例內被依賴的快取失效時，會一併清除本快取的本機條目。
+     * Other cache entries this cache depends on; a version change in any of them invalidates this cache.
+     * When a depended-on cache is invalidated within the same instance, the local entries of this cache are cleared as
+     * well.
      */
     dependsOn?: VersionedCacheDependency[];
 
     /**
-     * 載入失敗的錯誤保留秒數，期間直接拋出同一錯誤；未設定則不快取失敗。
+     * Seconds to retain a load-failure error, during which the same error is thrown directly; failures are not cached
+     * when unset.
      */
     failureTtlSeconds?: number;
 
     /**
-     * 由參數產生條目 key；未設定表示單一條目快取。
+     * Generates the entry key from the parameters; when unset, the cache is a single-entry cache.
      */
     key?: (...args: P) => string;
     load: (...args: P) => Promise<T>;
 
     /**
-     * 本機快取：每 revalidateIntervalSeconds 向 Redis 確認一次版本號，超過 maxAgeSeconds 強制重新載入。
+     * Local cache: checks the version against Redis every `revalidateIntervalSeconds` and forces a reload after
+     * `maxAgeSeconds`.
      */
     local?: {
         max?: number;
@@ -54,34 +57,31 @@ export interface VersionedCacheOptions<P extends unknown[], T> {
     };
 
     /**
-     * Redis 鍵名稱的一部分，各快取之間不可重複。
+     * Part of the Redis key name; must be unique across caches.
      */
     name: string;
 
     /**
-     * 設定後載入結果以 msgpack 寫入 Redis 供各實例共用（值必須可序列化）。
+     * When set, load results are written to Redis as msgpack and shared across instances (values must be serializable).
      */
     redisTtlSeconds?: number;
 }
 
-// Constants
 const incrementCacheVersion = createRedisScriptRunner<number>(redisClient, redisScripts.cache.incrementVersion);
 
 /**
- * 版本號式快取：失效時遞增 Redis 中的版本號，而不是刪除資料。
+ * Versioned cache: invalidation increments a version number in Redis instead of deleting data.
  *
- * 載入前先讀取版本號，寫入的值帶著該版本號；讀取時版本號不一致即視為失效。
- * 因此清除快取前就開始的載入（包含其他實例）稍後寫回的舊值不會被採用，
- * 全部失效也只需遞增一個命名空間版本號，不必掃描刪除所有 key。
+ * The version is read before loading and the stored value carries that version; on read, a version mismatch means
+ * invalid. So a stale value written back later by a load that started before the cache was cleared (including from
+ * other instances) is never used, and invalidating everything only increments one namespace version, with no need to
+ * scan and delete all keys.
  *
- * 版本號讀取或載入失敗會拋錯（fail-closed），由呼叫端決定如何回應。
+ * Failing to read the version or load throws (fail-closed); the caller decides how to respond.
  */
 export class VersionedCache<P extends unknown[], T> {
     /**
-     * 依賴本快取的其他快取，及其依賴的條目 key。
-     */
-    /**
-     * 依賴本快取的其他快取的 clearLocal，對應其依賴的條目 key。
+     * `clearLocal` of other caches that depend on this cache, keyed by the entry key they depend on.
      */
     readonly #dependents = new Map<() => void, Set<string>>();
     readonly #failures: LRUCache<string, { error: unknown }> | undefined;
@@ -112,7 +112,8 @@ export class VersionedCache<P extends unknown[], T> {
             );
         }
 
-        // 條目版本號必須比任何以舊版本號寫入的值活得久，才不會在過期歸零後誤判舊值為最新。
+        // The entry version must outlive any value written with an older version, so an old value is not mistaken for
+        // the latest after expiry resets it to zero.
         this.#versionKeyTtlMilliseconds = Math.max((options.redisTtlSeconds ?? 0) * 1000, this.#localMaxAgeMilliseconds)
           + 60 * 60 * 1000;
 
@@ -120,10 +121,8 @@ export class VersionedCache<P extends unknown[], T> {
         for (const dependency of options.dependsOn ?? []) dependency.addDependent(clearLocal);
     }
 
-    // Private methods
-
     /**
-     * 未指定 entryKey 表示本快取全部失效。
+     * When `entryKey` is not specified, the whole cache is invalidated.
      */
     #clearDependentsLocal(entryKey?: string) {
         for (const [clearLocal, entryKeys] of this.#dependents) {
@@ -189,7 +188,8 @@ export class VersionedCache<P extends unknown[], T> {
                 }
             }
 
-            // 載入期間若已失效，不寫入本機；跨實例的情況由下次版本確認處理。
+            // If invalidated during loading, do not write locally; the cross-instance case is handled by the next
+            // version check.
             if (generation === this.#generation) {
                 this.#localEntries?.set(
                     entryKey,
@@ -214,11 +214,6 @@ export class VersionedCache<P extends unknown[], T> {
         return versions.map((version) => version ?? '0').join(':');
     }
 
-    // Public methods
-
-    /**
-     * 供其他快取的 dependsOn 使用。
-     */
     asDependency(...args: P): VersionedCacheDependency {
         const entryKey = this.#getEntryKey(args);
         return {
@@ -256,14 +251,12 @@ export class VersionedCache<P extends unknown[], T> {
         return await pendingLoad;
     }
 
-    /**
-     * 使單一條目失效；單一條目快取等同 invalidateAll。
-     */
     async invalidate(...args: P) {
         if (!this.#options.key) return await this.invalidateAll();
         const entryKey = this.#getEntryKey(args);
         await incrementCacheVersion([this.#getRedisKey('cacheVersion', entryKey)], [this.#versionKeyTtlMilliseconds.toString()]);
-        // 必須在遞增版本號之後才清除本機狀態，避免進行中的載入在清除後寫回舊值。
+        // Local state must be cleared only after the version is incremented, so an in-flight load cannot write a stale
+        // value back after the clear.
         this.#generation++;
         this.#localEntries?.delete(entryKey);
         this.#failures?.delete(entryKey);

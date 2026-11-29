@@ -15,29 +15,30 @@ export type RedisLockExecutionResult<T> =
 
 export interface RedisLockContext {
     /**
-     * 檢查目前 key 是否仍屬於此鎖；不保證後續操作期間仍持有鎖。
+     * Checks whether the key still belongs to this lock; does not guarantee the lock is still held during later
+     * operations.
      */
     isOwned: () => Promise<boolean>;
     readonly key: string;
     readonly token: string;
 }
 
-// Functions
 const releaseRedisLockIfOwned = createRedisScriptRunner<number>(redisClient, redisScripts.lock.releaseIfOwned);
 
 /**
- * 嘗試取得固定期限佔位；不主動釋放，等待 TTL 到期。
- * key 由呼叫端提供完整名稱。
+ * Tries to take a fixed-duration claim; it is not released explicitly and waits for the TTL to expire.
+ * The caller provides the full key name.
  */
 export async function tryClaimRedisKey(key: string, ttlMilliseconds: number): Promise<boolean> {
     return !!await redisClient.set(key, '1', 'PX', ttlMilliseconds.toString(), 'NX');
 }
 
 /**
- * 取得鎖後執行 callback，完成或拋錯後原子釋放自己的鎖。
- * key 由呼叫端提供完整名稱；未取得鎖時不執行 callback。
- * 不自動續期或取消 callback；工作超過 TTL 後可能與其他執行者並行。
- * 取得鎖或 callback 的錯誤直接拋出；釋放失敗只記錄錯誤並等待 TTL 到期。
+ * After the callback finishes (including when it throws), releases the lock only if it is still held; the caller
+ * provides the full key name.
+ * The lock is not renewed automatically and the callback is not cancelled; work exceeding the TTL may run concurrently
+ * with other executors.
+ * A failed release is only logged, and the lock waits for the TTL to expire.
  */
 export async function tryWithRedisLock<T>(
     key: string,

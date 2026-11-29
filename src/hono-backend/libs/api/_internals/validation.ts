@@ -36,7 +36,6 @@ interface ZodIssueFields {
     params?: { i18n?: LocalizedMessage };
 }
 
-// Constants/Variables
 const localeToZodLocaleErrorMap: Readonly<Record<Locale, ZodLocaleError>> = {
     'en': en().localeError,
     'zh-TW': zhTW().localeError,
@@ -50,7 +49,6 @@ function formatMessage(message: string, params?: Readonly<Record<string, bigint 
     return message.replaceAll(/\{(\w+)\}/g, (placeholder, name: string) => String(params[name] ?? placeholder));
 }
 
-// Functions
 export function toApiValidationError(issues: readonly StandardSchemaIssue[], locale: Locale) {
     const errorData: ValidationFailedErrorData = { issues: issues.map((issue) => toApiValidationIssue(issue, locale)) };
     return new ApiError(apiErrors.common.validationFailed, { errorData });

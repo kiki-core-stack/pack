@@ -15,23 +15,22 @@ export interface AuthPrincipalSettingMutation<Result> {
     result: Result;
 
     /**
-     * 要寫入的更新；省略表示不需要寫入。
+     * The update to write; omitted means nothing needs to be written.
      */
     update?: UpdateQuery<AuthPrincipalSetting>;
 }
 
 export interface AuthPrincipalSettingMutationOptions {
     /**
-     * 判斷通過且要寫入（帳號設定或驗證挑戰）時、寫入前呼叫一次（例如消耗驗證身分的憑據）；前置條件不成立或
-     * 不需寫入時不呼叫，不會白白用掉憑據。
+     * Called once before writing when the check passes and a write is needed (account setting or verification
+     * challenge), e.g. to consume the credential that verified the identity. Not called when a precondition fails or no
+     * write is needed, so the credential is not used up in vain.
      */
     beforeWrite?: () => Promise<void>;
 }
 
-// Constants
 const maxMutationAttempts = 5;
 
-// Functions
 export async function deleteAuthPrincipalSetting(realm: Pick<AuthRealm, 'name'>, principalId: string | Types.ObjectId) {
     await AuthPrincipalSettingModel.deleteOne({
         principalId,
@@ -40,7 +39,7 @@ export async function deleteAuthPrincipalSetting(realm: Pick<AuthRealm, 'name'>,
 }
 
 /**
- * 讀取帳號設定；尚未建立時回傳 undefined，視為全部預設值。
+ * Reads the account setting; returns undefined when it has not been created yet, which is treated as all defaults.
  */
 export async function findAuthPrincipalSetting(realm: Pick<AuthRealm, 'name'>, principalId: string | Types.ObjectId) {
     return await AuthPrincipalSettingModel
@@ -52,7 +51,7 @@ export async function findAuthPrincipalSetting(realm: Pick<AuthRealm, 'name'>, p
 }
 
 /**
- * 讀取帳號設定，不存在時建立；建立時一律產生 WebAuthn user handle。
+ * Reads the account setting and creates it if absent; creation always generates a WebAuthn user handle.
  */
 export async function getOrCreateAuthPrincipalSetting(realm: Pick<AuthRealm, 'name'>, principalId: string | Types.ObjectId) {
     return await AuthPrincipalSettingModel
@@ -71,7 +70,8 @@ export async function getOrCreateAuthPrincipalSetting(realm: Pick<AuthRealm, 'na
 }
 
 /**
- * 帳號是否已綁定可獨立使用的第二因子（passkey 或 TOTP）；救援碼只是它們的備援。
+ * Whether the account has bound a second factor usable on its own (passkey or TOTP); recovery codes are only a fallback
+ * for them.
  */
 export function hasAuthSecondFactor(realm: Pick<AuthRealm, 'webauthn'>, setting?: AuthPrincipalSetting) {
     return !!setting && (!!setting.totp || (!!realm.webauthn && setting.passkeys.length > 0));
@@ -91,11 +91,13 @@ export function listAuthSecondFactors(realm: Pick<AuthRealm, 'webauthn'>, settin
 }
 
 /**
- * 變更「有哪些因子、是否開啟或被強制」的唯一入口：讀取設定、由 `mutate` 依讀到的內容判斷並決定更新，
- * 再以 `revision` 為條件寫入；期間設定被其他請求改過時，以最新的設定重新判斷。
- * 因此 `mutate` 內的前置條件（例如「不可移除最後一個第二因子」）在並行請求下仍然成立。`mutate` 可拋出錯誤中止。
+ * The only entry point for changing which factors exist and whether they are enabled or enforced: reads the setting,
+ * lets `mutate` decide the update from what was read, then writes conditioned on `revision`; if another request changed
+ * the setting in the meantime, it re-decides with the latest setting. Therefore preconditions inside `mutate` (e.g.
+ * "the last second factor cannot be removed") still hold under concurrent requests. `mutate` may throw to abort.
  *
- * 登入時的原子更新（TOTP 時間步、救援碼使用、passkey 計數器）不影響上述判斷，不經過這裡。
+ * Atomic updates during login (TOTP time step, recovery code use, passkey counter) do not affect the above decision and
+ * do not go through here.
  */
 export async function mutateAuthPrincipalSetting<Result>(
     realm: Pick<AuthRealm, 'name'>,

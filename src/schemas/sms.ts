@@ -1,9 +1,6 @@
 import { SmsProviderCode } from '../constants/sms';
 import * as z from '../libs/zod';
 
-/**
- * SMS provider configs by `code`; `smsProviderConfigVariants.inputSchema(shape)` validates provider inputs.
- */
 export const smsProviderConfigVariants = z.discriminatedMap(
     'code',
     'config',

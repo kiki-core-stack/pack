@@ -18,7 +18,6 @@ import {
 } from '../_internals/route';
 import type { AuthRoutesContext } from '../_internals/route';
 
-// Constants
 const { createHandlers } = createFactory();
 const verificationProofSchema = z.discriminatedUnion(
     'factor',
@@ -34,8 +33,6 @@ const verificationProofSchema = z.discriminatedUnion(
         }),
     ],
 );
-
-// Functions
 
 /**
  * Verification of high-risk operations: proving a factor returns a one-time grant for the named operation.

@@ -26,7 +26,7 @@ export enum PlatformScope {
 }
 
 /**
- * 後台類入口的預設 auth 政策；下游新增後台類 scope 時沿用。
+ * Default auth policy for admin-type entry points; reuse it when downstream adds admin-type scopes.
  */
 export const defaultManagementPlatformAuthConfig: Readonly<PlatformAuthConfig> = {
     maxSessions: null,
@@ -40,7 +40,7 @@ export const defaultManagementPlatformAuthConfig: Readonly<PlatformAuthConfig> =
 };
 
 /**
- * 前台使用者入口的預設 auth 政策；供下游的前台 scope 使用。
+ * Default auth policy for frontend user entry points; used by downstream frontend scopes.
  */
 export const defaultUserPlatformAuthConfig: Readonly<PlatformAuthConfig> = {
     maxSessions: null,

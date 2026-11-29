@@ -10,13 +10,11 @@ import type { Locale } from '../../types/i18n';
 declare module 'hono' {
     interface ContextVariableMap {
         /**
-         * Locale for messages sent to the client, from `Accept-Language` (see `resolveLocale`).
+         * Locale for messages sent to the client, from `Accept-Language`.
          */
         locale: Locale;
     }
 }
-
-// Functions
 
 /**
  * The request's locale (`ctx.var.locale`), or the default locale when the `locale` middleware has not run.

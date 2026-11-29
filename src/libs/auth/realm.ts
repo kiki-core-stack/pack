@@ -20,7 +20,7 @@ export type AuthPlatformScope = {
 }[PlatformScope];
 
 /**
- * realm 的帳號 model 需要的操作；mongoose model 皆符合。
+ * Operations the realm's account model needs; mongoose models all satisfy this.
  */
 export interface AuthPrincipalModel<P extends AuthPrincipal> {
     exists: (filter: { _id: string }) => PromiseLike<unknown>;
@@ -40,71 +40,74 @@ export interface AuthRealm<P extends AuthPrincipal = AuthPrincipal> extends Read
     findPrincipalById: (principalId: string) => Promise<null | P>;
 
     /**
-     * 目前的 auth 政策（平台設定，本機快取）。
+     * Current auth policy (platform setting, cached locally).
      */
     getConfig: () => Promise<PlatformAuthConfig>;
     readonly webauthn?: Readonly<{ rpId: string }>;
 }
 
 /**
- * 把驗證碼與重設密碼的 token 寄給帳號的通道；管道（email、簡訊、通訊軟體…）與訊息內容由 realm 決定。
+ * Channel that delivers verification codes and password reset tokens to the account; the transport (email, SMS,
+ * messenger, etc.) and message content are decided by the realm.
  */
 export interface AuthRealmMessengerOptions<P extends AuthPrincipal = AuthPrincipal> {
     /**
-     * 顯示給使用者的遮罩後收件位址，例如 `a***@example.com`。
+     * Masked recipient address shown to the user, e.g. `a***@example.com`.
      */
     getDestinationHint?: (principal: P) => string | undefined;
 
     /**
-     * 寄出訊息，回傳是否寄出；帳號沒有可用的收件位址時回傳 false。
+     * Sends the message and returns whether it was sent; returns false when the account has no usable recipient
+     * address.
      */
     send: (principal: P, message: AuthMessage) => Promisable<boolean>;
 }
 
 export interface AuthRealmOptions<P extends AuthPrincipal = AuthPrincipal> {
-    /**
-     * 必須使用 `__Host-` 前綴。
-     */
     cookieName: string;
 
     /**
-     * 前端以 SSR 判斷登入狀態的 realm 設為 `lax`；此時 GET 路由不得有寫入行為。
+     * For realms whose frontend determines login state via SSR, set to `lax`; GET routes must then have no write
+     * behavior.
      *
      * @defaultValue 'strict'
      */
     cookieSameSite?: 'lax' | 'strict';
 
     /**
-     * 顯示給使用者的名稱：驗證器 App 中的發行者，以及 passkey 提示中的網站名稱。
+     * Name shown to the user: the issuer in the authenticator app and the site name in passkey prompts.
      */
     displayName: string;
 
     /**
-     * 以登入用的帳號字串（已去除前後空白）找出帳號；不需檢查是否啟用。
+     * Finds the account by the login account string (leading and trailing whitespace already trimmed); no need to check
+     * whether it is enabled.
      */
     findPrincipalByIdentifier: (identifier: string) => Promise<null | P>;
 
     /**
-     * 顯示在驗證器 App 與 passkey 提示中的帳號名稱。
+     * Account name shown in the authenticator app and passkey prompts.
      */
     getPrincipalDisplayName: (principal: P) => string;
 
     /**
-     * 帳號是否已設定密碼；以外部身分註冊的帳號可能沒有。
+     * Whether the account has a password set; accounts registered with an external identity may have none.
      *
-     * @defaultValue 帳號文件的 `password` 為非空字串；有自訂 `verifyPassword` 時一律視為有。
+     * @defaultValue The account document's `password` is a non-empty string; with a custom `verifyPassword`, the
+     * password does not necessarily exist in the account document, so it is always treated as present.
      */
     hasPassword?: (principal: P) => boolean;
     isPrincipalActive: (principal: P) => boolean;
 
     /**
-     * 有填才支援：未登入的重設密碼，以及沒有第二因子的帳號以驗證碼通過高危操作驗證。
+     * Supported only when provided: password reset while not logged in, and passing high-risk operation verification
+     * with a verification code for accounts without a second factor.
      */
     messenger?: AuthRealmMessengerOptions<P>;
     model: AuthPrincipalModel<P>;
 
     /**
-     * Redis key 的命名空間，各 realm 不可重複。
+     * Namespace for Redis keys; must not be duplicated across realms.
      */
     name: string;
 
@@ -114,24 +117,27 @@ export interface AuthRealmOptions<P extends AuthPrincipal = AuthPrincipal> {
     newPasswordSchema?: z.ZodType<string>;
 
     /**
-     * 每筆驗證事件寫入後呼叫，例如寄送通知；失敗只記錄錯誤。
+     * Called after each auth event is written, e.g. to send a notification; failures are only logged.
      */
     onEvent?: (event: AuthRealmEvent) => Promisable<void>;
 
     /**
-     * 工作階段被踢除後呼叫，例如通知 ws.io-server 斷線；失敗只記錄錯誤。
+     * Called after a session is kicked, e.g. to disconnect via ws.io-server; failures are only logged. `sessionIds` may
+     * include sessions that already expired or were removed by another request.
      */
     onSessionsRevoked?: (principalId: string, sessionIds: string[]) => Promisable<void>;
 
     /**
-     * 前端的來源（例如 `https://admin.example.com`），用於寫入類請求的 Origin 檢查與 WebAuthn 驗證；
-     * 其網域即 passkey 的 `rpId`，有帳號綁定 passkey 後不可更改。
+     * Origin of the frontend (e.g. `https://admin.example.com`), used for the Origin check on write requests and for
+     * WebAuthn verification; its domain is the passkey `rpId` and must not be changed once any account has bound a
+     * passkey.
      */
     origin: string;
 
     /**
-     * 本人變更密碼的方式。`currentPassword`：輸入目前密碼，有第二因子時另需高危操作驗證。
-     * `verification`：只需高危操作驗證。帳號還沒有密碼時一律為後者。
+     * How the owner changes their password. `currentPassword`: enter the current password, plus high-risk operation
+     * verification if there is a second factor. `verification`: only high-risk operation verification. Always the
+     * latter when the account has no password yet.
      *
      * @defaultValue 'currentPassword'
      */
@@ -139,32 +145,31 @@ export interface AuthRealmOptions<P extends AuthPrincipal = AuthPrincipal> {
     scope: AuthPlatformScope;
 
     /**
-     * 寫入新密碼，回傳是否寫入。只能在儲存的密碼仍是 `principal` 載入時的那一個時寫入，否則回傳 false，
-     * 不可覆寫期間被其他請求變更的密碼。
+     * Writes the new password and returns whether it was written. May write only if the stored password is still the
+     * one `principal` was loaded with; otherwise returns false and must not overwrite a password changed by another
+     * request in the meantime.
      *
-     * @defaultValue 以 `updateOne({ _id, password: <載入時的雜湊，沒有密碼時為 null> }, { $set: { password } })`
-     * 寫入，由 model 的雜湊欄位處理雜湊。
+     * @defaultValue Writes with
+     * `updateOne({ _id, password: <hash at load time, null if no password> }, { $set: { password } })`;
+     * the model's hash field handles the hashing.
      */
     setPassword?: (principal: P, password: string) => Promise<boolean>;
 
     /**
-     * @defaultValue 呼叫帳號文件的 `verifyPassword`。
+     * @defaultValue Calls the account document's `verifyPassword`.
      */
     verifyPassword?: (principal: P, password: string) => Promise<boolean>;
 
     /**
-     * 是否支援 passkey。
+     * Whether passkeys are supported.
      */
     webauthn?: true;
 }
 
-// Constants/Variables
 const authRealmNames = new Set<string>();
 
-// Functions
-
 /**
- * 定義一種可登入的身分；設定內容見 `docs/kcs/auth.md`。
+ * Defines an identity that can log in.
  */
 export function defineAuthRealm<P extends AuthPrincipal>(options: AuthRealmOptions<P>): AuthRealm<P> {
     if (!/^[a-z][\da-z-]*$/.test(options.name)) throw new Error(`Invalid auth realm name: ${options.name}`);
@@ -173,7 +178,7 @@ export function defineAuthRealm<P extends AuthPrincipal>(options: AuthRealmOptio
         throw new Error(`Auth realm ${options.name} cookie name must start with __Host-`);
     }
 
-    // 加密金鑰設定有誤時在啟動時就失敗，而不是等到第一次綁定驗證器。
+    // Fail at startup on a misconfigured encryption key instead of waiting until the first authenticator binding.
     getAuthSecretEncryptionKeys();
     if (!URL.canParse(options.origin) || new URL(options.origin).origin !== options.origin) {
         throw new Error(`Invalid origin of auth realm ${options.name}: ${options.origin}`);

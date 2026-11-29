@@ -29,7 +29,8 @@ export type PlatformIpAccessPolicy = SmartDataToBaseMongooseDocType<
 export type PlatformIpAccessPolicyDocument = BaseMongooseHydratedDocument<PlatformIpAccessPolicy>;
 type PlatformIpAccessPolicyModel = BaseMongoosePaginateModel<PlatformIpAccessPolicy>;
 
-// 可指定帳號的入口與其帳號 model；未列出的入口只能設定整個入口的規則。
+// Entry points that can target specific accounts, and their account models; unlisted entry points can only set rules
+// for the whole entry point.
 const platformIpAccessPolicyScopeToPrincipalModelNameMap: Partial<Record<PlatformScope, string>> = {
     [PlatformScope.AdminManagement]: AdminModel.modelName,
 

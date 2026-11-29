@@ -5,7 +5,9 @@ import type { PlatformConfigByScope } from '../../types/platform';
 
 import { platformConfigCache } from './_internals/config';
 
-// Functions
+/**
+ * Call after writing a platform config; other instances apply it within about a second.
+ */
 export async function clearPlatformConfigCache(scope: PlatformScope) {
     await platformConfigCache.invalidate(scope);
 }

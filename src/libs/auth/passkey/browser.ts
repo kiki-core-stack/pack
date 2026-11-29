@@ -1,8 +1,9 @@
 import type { AuthSecurityOverviewData } from '../../../types/data/auth';
 
 /**
- * 告知瀏覽器的密碼管理工具此帳號仍有效的 passkey，讓它移除已在本機或其他裝置上刪除的。
- * 只對本人的總覽有作用；瀏覽器不支援 WebAuthn Signal API 時略過。
+ * Tells the browser's password manager which passkeys of this account are still valid, so it removes ones deleted
+ * locally or on other devices. Only effective for the owner's overview; skipped when the browser does not support the
+ * WebAuthn Signal API.
  */
 export async function signalAcceptedPasskeys(overview: AuthSecurityOverviewData) {
     const userHandle = overview.webauthn?.userHandle;
@@ -14,12 +15,13 @@ export async function signalAcceptedPasskeys(overview: AuthSecurityOverviewData)
             userId: userHandle,
         });
     } catch {
-        // 密碼管理工具可能沒有這個帳號的 passkey，無需處理。
+        // The password manager may not have this account's passkey; nothing to handle.
     }
 }
 
 /**
- * 後端回 `passkeyUnknown` 時，請瀏覽器的密碼管理工具移除那一把 passkey。`rpId` 取自驗證選項。
+ * When the backend returns `passkeyUnknown`, asks the browser's password manager to remove that passkey. `rpId` comes
+ * from the verification options.
  */
 export async function signalUnknownPasskey(rpId: string | undefined, credentialId: string) {
     if (!rpId || !globalThis.PublicKeyCredential?.signalUnknownCredential) return;
@@ -29,6 +31,6 @@ export async function signalUnknownPasskey(rpId: string | undefined, credentialI
             rpId,
         });
     } catch {
-        // 通知失敗不影響登入流程，無需處理。
+        // A notification failure does not affect the login flow; nothing to handle.
     }
 }

@@ -8,11 +8,8 @@ import { S3Client } from 'bun';
  */
 export type FileStorageVisibility = 'private' | 'public';
 
-// Constants/Variables
 const bucketNamePattern = /^[a-z\d][a-z\d-]{1,61}[a-z\d]$/;
 const visibilityToClientMap = new Map<FileStorageVisibility, S3Client>();
-
-// Functions
 
 /**
  * S3 client of the bucket `<PROJECT_NAME>-<ENVIRONMENT>-<visibility>`. Created on first use, so processes that never

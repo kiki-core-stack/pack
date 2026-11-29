@@ -18,7 +18,6 @@ interface SendSmsResponseData {
     transactionId?: string;
 }
 
-// Constants/Variables
 const apiErrorResponseCodeToMessageMap: Readonly<Record<string, string>> = {
     '-9': '系統錯誤',
     '-8': '預約時間格式錯誤',
@@ -38,7 +37,6 @@ export class SmsMitakeProvider extends BaseSmsProvider<SmsProviderCode.Mitake> {
         super(provider);
     }
 
-    // Private methods
     #parseSendSmsResponse(raw: string): SendSmsResponseData {
         const data: Record<string, string> = {};
         for (const line of raw.split(/\r?\n/)) {
@@ -60,7 +58,6 @@ export class SmsMitakeProvider extends BaseSmsProvider<SmsProviderCode.Mitake> {
         };
     }
 
-    // Private methods
     #deliveryFailure(error: unknown) {
         const responseStatus = isAxiosError(error) ? error.response?.status : undefined;
         const notAccepted = typeof responseStatus === 'number'
@@ -76,7 +73,6 @@ export class SmsMitakeProvider extends BaseSmsProvider<SmsProviderCode.Mitake> {
         );
     }
 
-    // Public methods
     async sendSms(smsSendRecord: SmsSendRecord, signal?: AbortSignal) {
         if (signal?.aborted) throw new SmsProviderError('Delivery cancelled before SMS call', 'not-accepted', true);
 
@@ -88,6 +84,7 @@ export class SmsMitakeProvider extends BaseSmsProvider<SmsProviderCode.Mitake> {
                 {
                     dstaddr: smsSendRecord.to,
                     password: this.config.password,
+                    // Mitake takes ASCII 6 as the line break of the message body.
                     smbody: smsSendRecord.content.replaceAll(/\r?\n/g, String.fromCharCode(6)),
                     username: this.config.username,
                 },

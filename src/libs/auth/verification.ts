@@ -25,11 +25,10 @@ interface VerificationGrant {
     sessionId: string;
 }
 
-// Functions
-
 /**
- * 檢查並消耗高危操作驗證的一次性憑據：讀取即刪除，必須綁定同一個工作階段與操作名稱，否則拋出 `verificationRequired`，
- * 並帶上操作名稱與帳號可用來驗證的因子。
+ * Checks and consumes the one-time credential for high-risk operation verification: read-and-delete; it must be bound
+ * to the same session and operation name, otherwise throws `verificationRequired` carrying the operation name and the
+ * factors the account can verify with.
  */
 export async function consumeAuthVerificationGrant<P extends AuthPrincipal>(
     realm: AuthRealm<P>,
@@ -66,8 +65,9 @@ export async function consumeAuthVerificationGrant<P extends AuthPrincipal>(
 }
 
 /**
- * 高危操作驗證：以因子驗證本人後發出一次性憑據，綁定工作階段與操作名稱、沒有放行期。
- * 操作名稱可帶目標 ID（例如 `deleteProject:<id>`），讓憑據只對該目標有效。
+ * High-risk operation verification: after verifying the owner with a factor, issues a one-time credential bound to the
+ * session and operation name, with no grace period.
+ * The operation name may carry a target ID (e.g. `deleteProject:<id>`) so the credential is valid only for that target.
  */
 export async function createAuthVerificationGrant<P extends AuthPrincipal>(
     realm: AuthRealm<P>,
@@ -91,8 +91,8 @@ export async function createAuthVerificationGrant<P extends AuthPrincipal>(
 }
 
 /**
- * 寄出高危操作驗證用的驗證碼。驗證碼不是這個帳號可用的因子、或帳號沒有可用的收件位址時拋出
- * `verificationCodeUnavailable`。
+ * Sends the verification code for high-risk operation verification. Throws `verificationCodeUnavailable` when the
+ * verification code is not a factor available to this account, or when the account has no usable recipient address.
  */
 export async function sendAuthVerificationCode<P extends AuthPrincipal>(
     realm: AuthRealm<P>,
@@ -105,7 +105,7 @@ export async function sendAuthVerificationCode<P extends AuthPrincipal>(
         throw new AuthError('verificationCodeUnavailable');
     }
 
-    // 沒寄出的驗證碼沒有人知道，留到過期即可。
+    // Nobody knows an unsent code; just let it expire.
     const code = await createAuthCode(realm.name, 'verification', session.principalId);
     if (
         !await realm.messenger.send(

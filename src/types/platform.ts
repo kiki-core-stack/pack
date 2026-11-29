@@ -47,9 +47,9 @@ export type PlatformIpAccessPolicyCheckResult =
   };
 
 /**
- * `PlatformScope.System` 表示所有請求，不可指定帳號。
- * 其他 scope 的 principalIds 為 null 表示該入口的所有請求，指定帳號時必須為非空陣列；
- * 帳號所屬的 model 由 scope 決定（見 model 的 scope 對應表）。
+ * `PlatformScope.System` means all requests and cannot target accounts.
+ * For other scopes, `principalIds` null means all requests of that entry point; when targeting accounts it must be a
+ * non-empty array; the account model is determined by the scope (`platformIpAccessPolicyScopeToPrincipalModelNameMap`).
  */
 export type PlatformIpAccessPolicyTarget =
   | {

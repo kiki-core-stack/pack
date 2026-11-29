@@ -64,20 +64,18 @@ interface SecondFactorChallenge {
     firstFactor: AuthFirstFactor;
 
     /**
-     * 驗證第一步之前讀到的世代；第二步以此建立工作階段。
+     * Generation read before the first verification step; the second step creates the session with it.
      */
     generation: number;
     principalId: string;
 }
 
-// Constants
 const maxIdentifierLength = 256;
 
-// Functions
-
 /**
- * 以登入的第二步完成登入。驗證失敗不消耗挑戰，可在有效期與限流範圍內重試；
- * 驗證通過後以「刪除挑戰成功」作為唯一的放行條件，同一個挑戰只能成功一次。
+ * Completes login with the second login step. A failed verification does not consume the challenge and can be retried
+ * within the validity period and rate limit; after verification passes, successfully deleting the challenge is the sole
+ * condition for allowing it, so the same challenge can succeed only once.
  */
 export async function completeAuthSecondFactorLogin<P extends AuthPrincipal>(
     realm: AuthRealm<P>,
@@ -106,8 +104,9 @@ export async function completeAuthSecondFactorLogin<P extends AuthPrincipal>(
 }
 
 /**
- * 登入的第一步通過之後：不需要雙重驗證時直接發出工作階段；需要時，已綁定第二因子則回傳 `secondFactor` 挑戰，
- * 尚未綁定則只發受限工作階段，綁定完成後才換發正常工作階段。
+ * After the first login step passes: issues a session directly when two-factor is not required; when required, returns
+ * a `secondFactor` challenge if a second factor is bound, otherwise issues only a restricted session and reissues a
+ * normal session once binding completes.
  */
 async function continueAuthLogin(
     realm: Pick<AuthRealm, 'getConfig' | 'name' | 'onEvent' | 'onSessionsRevoked' | 'scope' | 'webauthn'>,
@@ -142,7 +141,7 @@ async function continueAuthLogin(
 }
 
 /**
- * 讀取登入第二步的挑戰所綁定的帳號，例如產生第二因子用的 passkey 選項。
+ * Reads the account bound to the login second-step challenge, e.g. to generate passkey options for the second factor.
  */
 export async function getAuthSecondFactorChallengePrincipalId(realm: Pick<AuthRealm, 'name'>, challengeId: string) {
     const challenge = await getAuthChallenge<SecondFactorChallenge>(realm.name, 'secondFactor', challengeId);
@@ -189,8 +188,10 @@ async function issueAuthSession(
 }
 
 /**
- * 以外部驗證的身分登入（例如 OAuth）：呼叫端已確認對方就是這個帳號，這裡取代「驗證密碼」這一步，
- * 之後與密碼登入相同（需要第二因子時回傳 `secondFactor` 挑戰）。帳號不存在或停用時拋出 `invalidCredentials`。
+ * Logs in with an externally verified identity (e.g. OAuth): the caller has already confirmed this is the account, and
+ * this replaces the "verify password" step; afterwards it is the same as password login (returns a `secondFactor`
+ * challenge when a second factor is needed). Throws `invalidCredentials` when the account does not exist or is
+ * disabled.
  */
 export async function loginWithAuthExternalIdentity<P extends AuthPrincipal>(
     realm: AuthRealm<P>,
@@ -204,7 +205,8 @@ export async function loginWithAuthExternalIdentity<P extends AuthPrincipal>(
 }
 
 /**
- * 以 passkey 登入：使用 discoverable credential，不需先輸入帳號；要求使用者驗證，通過即視同已滿足雙重驗證。
+ * Logs in with a passkey: uses a discoverable credential, so no account needs to be entered first; requires user
+ * verification, and passing counts as already satisfying two-factor.
  */
 export async function loginWithAuthPasskey<P extends AuthPrincipal>(
     realm: AuthRealm<P>,
@@ -229,7 +231,8 @@ export async function loginWithAuthPasskey<P extends AuthPrincipal>(
 }
 
 /**
- * 以密碼登入。帳號不存在、沒有密碼、密碼錯誤、帳號停用回同一個錯誤，並以 dummy hash 維持相同耗時。
+ * Logs in with a password. A nonexistent account, no password, wrong password, and disabled account return the same
+ * error, with a dummy hash keeping the timing the same.
  */
 export async function loginWithAuthPassword<P extends AuthPrincipal>(
     realm: AuthRealm<P>,
@@ -238,14 +241,16 @@ export async function loginWithAuthPassword<P extends AuthPrincipal>(
     request: AuthRequestInfo,
 ): Promise<AuthLoginOutcome> {
     const identifier = rawIdentifier.trim().slice(0, maxIdentifierLength);
-    // 轉小寫後再作為限流的 key；不論帳號是否存在都計數，回應不因帳號存在與否而不同。
+    // Lowercased before being used as the rate limit key; counted whether or not the account exists, so the response
+    // does not differ by account existence.
     const attemptsKey = identifier.toLowerCase();
     const identifierAndIp = `${attemptsKey}:${request.ip}`;
     try {
         await consumeAuthAttempt(realm.name, 'passwordByIdentifierAndIp', identifierAndIp);
         await consumeAuthAttempt(realm.name, 'passwordByIdentifier', attemptsKey);
     } catch (error) {
-        // 第一次超過門檻時才查帳號並記錄，之後被擋下的請求不再讀寫資料庫。
+        // Only on the first threshold excess is the account looked up and recorded; later blocked requests no longer
+        // read or write the database.
         const principal = error instanceof AuthRateLimitError && error.first
             ? await realm.findPrincipalByIdentifier(identifier)
             : null;
@@ -265,8 +270,10 @@ export async function loginWithAuthPassword<P extends AuthPrincipal>(
         throw error;
     }
 
-    // 世代必須早於「用來驗證的密碼雜湊」讀取：先以帳號找出 ID、讀取世代，再重新載入帳號。
-    // 否則在載入與讀取世代之間變更密碼並全部踢除，舊密碼仍能取得新世代的工作階段。
+    // The generation must be read before the password hash used for verification: first find the ID by account, read
+    // the generation, then reload the account.
+    // Otherwise, if the password is changed and all sessions kicked between loading and reading the generation, the old
+    // password could still obtain a session of the new generation.
     const identifiedPrincipal = await realm.findPrincipalByIdentifier(identifier);
     const generation = identifiedPrincipal
         ? await readAuthSessionGeneration(realm, identifiedPrincipal._id.toString())

@@ -12,11 +12,9 @@ import { EmailSmtpProvider } from './smtp';
 
 export type LeanedEmailProvider = GetLeanResultType<EmailProvider, EmailProviderDocument, 'findOne'>;
 
-// Constants/Variables
 const instances = new Map<string, BaseEmailProvider<EmailProviderCode>>();
 const providerCodeToInstanceClassMap = { [EmailProviderCode.Smtp]: EmailSmtpProvider } as const;
 
-// Functions
 export async function closeEmailProviderInstances() {
     const results = await Promise.allSettled([...instances.values()].map(async (instance) => {
         await instance.close();

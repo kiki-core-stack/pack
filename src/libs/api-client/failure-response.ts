@@ -10,7 +10,6 @@ import type {
 } from '../../types/api';
 import type { ApiClientFailureResponseData } from '../../types/api-client';
 
-// Functions
 function isApiErrorResponseData(data: unknown): data is ApiErrorResponseData {
     return typeof data === 'object'
       && data !== null

@@ -46,11 +46,8 @@ import {
 } from '../_internals/route';
 import type { AuthRoutesContext } from '../_internals/route';
 
-// Constants
 const { createHandlers } = createFactory();
 const passkeyNameSchema = z.string().trim().min(1).max(64);
-
-// Functions
 
 export function createAuthSecurityRoutes<P extends AuthPrincipal>({
     assertVerification,

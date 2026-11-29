@@ -1,5 +1,6 @@
 /**
- * Note that the key value represented by the returned types is not equal to the key used in the actual transmission.
+ * The values are short wire names (the full key's capitals lowercased, followed by the first 3 base-36 chars of its
+ * hash), not the `${N}.${K}` the type states.
  */
 function createEnumObject<N extends string, T extends string[]>(name: N, keys: T) {
     const enumObject: Record<string, string> = {};

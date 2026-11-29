@@ -55,15 +55,13 @@ export interface AuthManagementRoutesOptions {
     getTargetPrincipalId?: (ctx: Context) => Promisable<string>;
 }
 
-// Constants
 const { createHandlers } = createFactory();
 
-// Functions
-
 /**
- * Routes for managing the accounts of a realm: their sessions and two-factor state. The actor's authentication and
- * permission are checked by the backend's own middlewares before these handlers run. The target may be the
- * actor's own account: revoking all sessions then logs the actor out too.
+ * Routes for managing the accounts of a realm: their sessions and two-factor state. The actor may belong to another
+ * realm; its authentication and permission are checked by the backend's own middlewares before these handlers run,
+ * and "who may manage whom" by those middlewares or a custom `getTargetPrincipalId`. The target may be the actor's own
+ * account: revoking all sessions then logs the actor out too.
  */
 export function createAuthManagementRoutes<P extends AuthPrincipal>(
     realm: AuthRealm<P>,

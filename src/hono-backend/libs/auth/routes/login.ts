@@ -32,10 +32,8 @@ import {
 } from '../_internals/route';
 import type { AuthRoutesContext } from '../_internals/route';
 
-// Constants
 const { createHandlers } = createFactory();
 
-// Functions
 export function createAuthLoginRoutes<P extends AuthPrincipal>({ getRequest, realm }: AuthRoutesContext<P>) {
     async function respondLoginOutcome(ctx: Context, outcome: AuthLoginOutcome) {
         return createApiSuccessResponse(ctx, await applyAuthLoginOutcome(ctx, realm, outcome));

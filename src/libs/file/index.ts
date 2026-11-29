@@ -12,7 +12,6 @@ import { getFileStorage } from '../storages/files';
 
 import { getPublicFileKey } from './public';
 
-// Functions
 async function getImageData(buffer: Buffer) {
     const metadata = await sharp(buffer, { animated: true }).metadata().catch(
         // An image MIME type sharp cannot decode is still stored, just without dimensions.

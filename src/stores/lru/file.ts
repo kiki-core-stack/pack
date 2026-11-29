@@ -4,7 +4,7 @@ import type { File } from '../../models/file';
 import { lruCache } from '../../storages/lru';
 
 /**
- * 依 _id 與序列化後的 projection 存放 File 文件的 toObject() 結果。
+ * Stores the `toObject()` result of File documents keyed by `_id` and the serialized projection.
  */
 export const document = /* @__PURE__ */ createLruKeyedStore<Partial<File>>(lruCache)(
     (id: string, projectionKey: string) => `file:document:${id}:${projectionKey}`,

@@ -14,8 +14,6 @@ import type { AuthLoginResultData } from '../../../../types/data/auth';
 import type { HonoAuthOptions } from '../../../types/auth';
 import { createApiSuccessResponseData } from '../../api';
 
-// Functions
-
 /**
  * Applies the outcome of a login to the response and returns what the client is told: a completed login sets the
  * session cookie, and one waiting for its second factor only hands out the challenge.
@@ -79,10 +77,6 @@ export async function replaceAuthSessionCookie(
     setAuthSessionCookie(ctx, realm, created);
 }
 
-/**
- * Sets the session cookie: `__Host-` prefixed, HttpOnly, Secure, without `Domain`, living as long as the session's
- * absolute timeout.
- */
 export function setAuthSessionCookie(ctx: Context, realm: Pick<AuthRealm, 'cookieName' | 'cookieSameSite'>, created: CreatedAuthSession) {
     setCookie(
         ctx,

@@ -17,7 +17,6 @@ import type {
     ApiErrorDefinitions,
 } from '../../types/api';
 
-// Classes
 export class ApiError<Definition extends ApiErrorDefinition = ApiErrorDefinition> extends Error {
     readonly errorData: ApiErrorDataOf<Definition>;
     readonly definition: Definition;
@@ -29,7 +28,6 @@ export class ApiError<Definition extends ApiErrorDefinition = ApiErrorDefinition
         this.name = 'ApiError';
     }
 
-    // Public getter
     get errorCode(): Definition['code'] {
         return this.definition.code;
     }
@@ -38,7 +36,6 @@ export class ApiError<Definition extends ApiErrorDefinition = ApiErrorDefinition
         return this.definition.status;
     }
 
-    // Public methods
     toResponseData(locale: Locale, requestId?: string): ApiErrorResponseData<Definition['code'], ApiErrorDataOf<Definition>> {
         return {
             errorCode: this.errorCode,
@@ -49,8 +46,6 @@ export class ApiError<Definition extends ApiErrorDefinition = ApiErrorDefinition
         };
     }
 }
-
-// Functions
 
 /**
  * Defines API errors keyed by error code; each key becomes the `errorCode` sent to clients, and its message comes from

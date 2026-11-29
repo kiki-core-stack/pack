@@ -17,10 +17,7 @@ interface GenerateOpenApiClientOptions {
     outputDir: PathLike;
 }
 
-// Constants
 const templateDirPath = new Path(import.meta.dirname, 'templates/openapi-client');
-
-// Functions
 
 /**
  * Generates a `typescript-axios` client from an OpenAPI document with the pack's templates, which make every API class

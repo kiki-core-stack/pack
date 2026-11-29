@@ -10,15 +10,8 @@ import type {
     PrincipalPermissions,
 } from '../types/permission';
 
-// Functions
-
 /**
- * Defines the permission catalog of one principal type.
- *
- * Groups are `{ children }` and permissions `{ requires? }`; each key is its dotted path. The catalog is the single
- * source of permission keys and requirements, so routes reference `permissions.admin.create` instead of repeating
- * strings; labels live in the defining layer's locale catalogs (`PermissionMessages`). Throws on invalid names, empty
- * groups and unknown or self requirements.
+ * Routes reference keys through the returned `permissions` map instead of string literals.
  *
  * @example
  * ```ts

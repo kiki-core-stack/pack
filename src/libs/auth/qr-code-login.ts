@@ -51,17 +51,15 @@ interface QrCodeLoginRequest {
     userAgent?: string;
 }
 
-// Constants
 const qrCodeLoginTtlSeconds = 120;
 
-// Functions
 async function assertQrCodeLoginEnabled(realm: Pick<AuthRealm, 'getConfig'>) {
     if (!(await realm.getConfig()).qrCodeLoginEnabled) throw new AuthError('qrCodeLoginDisabled');
 }
 
 /**
- * 未登入裝置建立 QR Code 登入請求。`qrToken` 放進 QR 的網址；`pollSecret` 只留在該裝置，
- * 只拿到 `qrToken`（例如拍到螢幕）無法取得工作階段。
+ * Creates a QR code login request on a device that is not logged in. `qrToken` goes in the QR URL; `pollSecret` stays
+ * only on that device, so having only `qrToken` (e.g. from photographing the screen) cannot obtain a session.
  */
 export async function createAuthQrCodeLogin(realm: Pick<AuthRealm, 'getConfig' | 'name'>, request: AuthRequestInfo) {
     await assertQrCodeLoginEnabled(realm);
@@ -88,7 +86,8 @@ export async function createAuthQrCodeLogin(realm: Pick<AuthRealm, 'getConfig' |
 }
 
 /**
- * 已登入裝置核准或拒絕 QR Code 登入。以「不存在才寫入」保證只有第一個決定生效；受限工作階段不可核准。
+ * A logged-in device approves or rejects a QR code login. Writing only if absent ensures only the first decision takes
+ * effect; restricted sessions cannot approve.
  */
 export async function decideAuthQrCodeLogin(
     realm: Pick<AuthRealm, 'getConfig' | 'name' | 'onEvent'>,
@@ -126,7 +125,7 @@ export async function decideAuthQrCodeLogin(
 }
 
 /**
- * 已登入裝置掃描後查詢請求方的資訊，供確認畫面顯示。
+ * Queries the requester's information after a logged-in device scans, for display on the confirmation screen.
  */
 export async function getAuthQrCodeLoginInfo(realm: Pick<AuthRealm, 'getConfig' | 'name'>, qrToken: string) {
     await assertQrCodeLoginEnabled(realm);
@@ -145,7 +144,8 @@ async function getQrCodeLoginRequest(realm: Pick<AuthRealm, 'name'>, qrToken: st
 }
 
 /**
- * 未登入裝置輪詢結果。核准後領取決定並在該裝置發出新工作階段；新工作階段繼承核准者的登入因子並記錄核准來源。
+ * The device that is not logged in polls for the result. After approval it claims the decision and a new session is
+ * issued on that device; the new session inherits the approver's login factors and records the approval source.
  */
 export async function pollAuthQrCodeLogin<P extends AuthPrincipal>(
     realm: AuthRealm<P>,
@@ -154,7 +154,6 @@ export async function pollAuthQrCodeLogin<P extends AuthPrincipal>(
     request: AuthRequestInfo,
 ): Promise<AuthQrCodeLoginPollOutcome> {
     await assertQrCodeLoginEnabled(realm);
-    // 1. 比對 pollSecret。
     const qrCodeLoginRequest = await getQrCodeLoginRequest(realm, qrToken);
     if (!timingSafeEqualStrings(qrCodeLoginRequest.pollSecretHash, cryptoSha256(pollSecret))) {
         throw new AuthError('qrCodeLoginExpired');
@@ -163,17 +162,16 @@ export async function pollAuthQrCodeLogin<P extends AuthPrincipal>(
     const decisionKey = toDecisionKey(realm, qrToken);
     const rawPendingDecision = await redisClient.get(decisionKey);
     if (rawPendingDecision === null) return { state: 'pending' };
-    // 2. 世代必須在取出決定之前讀取。
+    // The generation must be read before the decision is taken.
     const { principalId } = JSON.parse(rawPendingDecision) as QrCodeLoginDecision;
     const generation = await readAuthSessionGeneration(realm, principalId);
-    // 3. 取出決定；只有一個輪詢請求能領取。
+    // Only one polling request can claim the decision.
     const rawDecision = await redisClient.getdel(decisionKey);
     if (rawDecision === null) throw new AuthError('qrCodeLoginExpired');
     await redisClient.del(toRequestKey(realm, qrToken));
     const decision = JSON.parse(rawDecision) as QrCodeLoginDecision;
     if (!decision.approved) return { state: 'rejected' };
 
-    // 4. 核准者的工作階段必須仍然有效、帳號啟用，並以領取裝置的 IP 檢查 IP 存取政策。
     const approverSessions = await listAuthSessions(realm, decision.principalId);
     if (!approverSessions.some((session) => session.id === decision.sessionId && !session.restricted)) {
         throw new AuthError('qrCodeLoginExpired');
@@ -183,7 +181,6 @@ export async function pollAuthQrCodeLogin<P extends AuthPrincipal>(
     if (!principal || !realm.isPrincipalActive(principal)) throw new AuthError('qrCodeLoginExpired');
     await assertAuthIpAccess(realm, request, decision.principalId);
 
-    // 5. 以第 2 步讀到的世代發出新工作階段。
     const created = await createAuthSession(
         realm,
         {

@@ -58,20 +58,19 @@ interface TotpSetupChallenge {
     principalId: string;
 
     /**
-     * 已加密的待確認密鑰。
+     * Encrypted secret pending confirmation.
      */
     secret: string;
 
     /**
-     * 開始綁定的工作階段；只有它能完成綁定。
+     * Session that started the binding; only it can complete the binding.
      */
     sessionId: string;
 }
 
-// Functions
-
 /**
- * 確認 TOTP 綁定：輸入一次驗證碼後才寫入帳號設定，並記錄該時間步。第一次綁定第二因子時回傳新產生的救援碼。
+ * Confirms TOTP binding: writes to the account setting only after one verification code is entered, and records that
+ * time step. Returns the newly generated recovery codes when binding the first second factor.
  */
 export async function confirmAuthTotpSetup(
     realm: Pick<AuthRealm, 'getConfig' | 'name' | 'onEvent' | 'webauthn'>,
@@ -170,7 +169,7 @@ export async function getAuthSecurityOverview<P extends AuthPrincipal>(
 }
 
 /**
- * 重新產生救援碼，舊的全部作廢；回傳明文（只顯示一次）。
+ * Regenerates recovery codes, invalidating all old ones; returns the plaintext (shown only once).
  */
 export async function regenerateAuthRecoveryCodes(
     realm: Pick<AuthRealm, 'name' | 'onEvent' | 'webauthn'>,
@@ -205,7 +204,7 @@ export async function regenerateAuthRecoveryCodes(
 }
 
 /**
- * 綁定 passkey。第一次綁定第二因子時回傳新產生的救援碼。
+ * Binds a passkey. Returns the newly generated recovery codes when binding the first second factor.
  */
 export async function registerAuthPasskey(
     realm: Pick<AuthRealm, 'getConfig' | 'name' | 'onEvent' | 'origin' | 'webauthn'>,
@@ -315,8 +314,9 @@ export async function removeAuthTotp(
 }
 
 /**
- * 移除第二因子，回傳被移除的因子；不存在時回傳 undefined。仍被強制使用雙重驗證的帳號不可移除最後一個第二因子；
- * 其餘帳號移除最後一個時，自動關閉雙重驗證並作廢救援碼。
+ * Removes a second factor and returns the removed factor; returns undefined if it does not exist. An account still
+ * enforced to use two-factor cannot remove its last second factor; for other accounts, removing the last one
+ * automatically disables two-factor and invalidates the recovery codes.
  */
 async function removeSecondFactor<Factor>(
     realm: Pick<AuthRealm, 'getConfig' | 'name' | 'webauthn'>,
@@ -356,7 +356,8 @@ async function removeSecondFactor<Factor>(
 }
 
 /**
- * 重新命名 passkey。名稱不影響「有哪些因子」的判斷，所以直接原子更新，不經過 `mutateAuthPrincipalSetting`。
+ * Renames a passkey. The name does not affect the decision of which factors exist, so it updates atomically directly
+ * without going through `mutateAuthPrincipalSetting`.
  */
 export async function renameAuthPasskey(
     realm: Pick<AuthRealm, 'name'>,
@@ -377,8 +378,8 @@ export async function renameAuthPasskey(
 }
 
 /**
- * 重設帳號的雙重驗證：清除 TOTP、passkey、救援碼並踢除全部工作階段，用於裝置遺失。
- * 帳號仍屬強制範圍時，下次登入會進入受限工作階段重新綁定。
+ * Resets an account's two-factor: clears TOTP, passkeys and recovery codes and kicks all sessions; for lost devices.
+ * If the account is still subject to enforcement, the next login enters a restricted session to rebind.
  */
 export async function resetAuthTwoFactor(
     realm: Pick<AuthRealm, 'name' | 'onEvent' | 'onSessionsRevoked'>,
@@ -450,7 +451,7 @@ export async function setAuthTwoFactorEnabled(
 }
 
 /**
- * 由有管理權限者設定或取消「此帳號強制使用雙重驗證」。
+ * Sets or unsets "this account is enforced to use two-factor", by someone with admin permission.
  */
 export async function setAuthTwoFactorEnforced(
     realm: Pick<AuthRealm, 'name' | 'onEvent' | 'webauthn'>,
@@ -467,7 +468,8 @@ export async function setAuthTwoFactorEnforced(
                 result: true,
                 update: {
                     $set: {
-                        // 強制期間綁定的因子在取消強制後仍保留並維持啟用，由本人決定是否關閉。
+                        // Factors bound during enforcement remain and stay enabled after enforcement is lifted; the
+                        // owner decides whether to disable them.
                         ...!enforced && hasAuthSecondFactor(realm, setting) && { twoFactorEnabled: true },
                         twoFactorEnforced: enforced,
                     },
@@ -489,7 +491,7 @@ export async function setAuthTwoFactorEnforced(
 }
 
 /**
- * 密鑰暫存在挑戰中，確認後才寫入帳號設定。
+ * The secret is held temporarily in the challenge and written to the account setting only after confirmation.
  */
 export async function startAuthTotpSetup<P extends AuthPrincipal>(
     realm: AuthRealm<P>,
@@ -517,14 +519,17 @@ export async function startAuthTotpSetup<P extends AuthPrincipal>(
 }
 
 /**
- * 綁定第二因子的更新。帳號還沒有救援碼時（第一次綁定第二因子）一併產生，明文作為結果回傳（只顯示一次）；
- * 已有救援碼時結果為 undefined。
+ * Update for binding a second factor. When the account has no recovery codes yet (binding the first second factor),
+ * they are generated as well and the plaintext is returned as the result (shown only once); the result is undefined
+ * when recovery codes already exist.
  *
- * 帳號被強制使用雙重驗證（平台或個別帳號）時一併開啟本人的開關，之後取消強制仍維持雙重驗證，由本人決定是否關閉。
+ * When the account is enforced to use two-factor (platform or per account), the owner's own switch is also turned on,
+ * so two-factor remains after enforcement is lifted and the owner decides whether to disable it.
  *
- * 受限工作階段只能綁定帳號的第一個第二因子：免高危驗證的前提是「帳號還沒有任何第二因子」，
- * 一旦已綁定（例如本人在另一個受限工作階段完成設定），其餘受限工作階段即不可再綁定，拋出 `sessionInvalid`。
- * 這個判斷與寫入經過 `mutateAuthPrincipalSetting`，並行綁定也只有一個能成功。
+ * A restricted session can bind only the account's first second factor: exemption from high-risk verification
+ * presupposes "the account has no second factor yet"; once one is bound (e.g. the owner finished setup in another
+ * restricted session), the remaining restricted sessions can no longer bind and `sessionInvalid` is thrown.
+ * This check and the write go through `mutateAuthPrincipalSetting`, so of concurrent bindings only one succeeds.
  */
 function toSecondFactorAdditionMutation(
     realm: Pick<AuthRealm, 'webauthn'>,

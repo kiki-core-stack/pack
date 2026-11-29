@@ -6,7 +6,6 @@ import { SmsSendRecordModel } from '../models/sms/send-record';
 
 import { createJobOutboxEvents } from './job';
 
-// Functions
 export async function enqueueSmsSendJobs(to: Arrayable<string>, content: string) {
     return await getDefaultMongooseConnection().transaction(async (session) => {
         const smsSendRecords = await SmsSendRecordModel.insertMany(

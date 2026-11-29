@@ -23,9 +23,6 @@ import type {
 import { getAuthRequestInfo } from './context';
 
 export interface AuthRoutesContext<P extends AuthPrincipal> {
-    /**
-     * Consumes the one-time verification grant of a high-risk operation.
-     */
     assertVerification: (ctx: Context, operation: string) => Promise<void>;
     getOperationContext: (ctx: Context) => AuthOperationContext;
     getPrincipal: (ctx: Context) => Promise<P>;
@@ -38,7 +35,6 @@ export interface AuthRoutesContext<P extends AuthPrincipal> {
     realm: AuthRealm<P>;
 }
 
-// Constants
 export const accountSchema = z.string().trim().min(1).max(256);
 // A code typed in by the user: TOTP, recovery code or a verification code sent by the realm.
 export const codeSchema = z.string().trim().min(1).max(64);
@@ -71,7 +67,6 @@ export const secondFactorProofSchema = z.discriminatedUnion(
     ],
 );
 
-// Functions
 export function createAuthRoutesContext<P extends AuthPrincipal>(
     realm: AuthRealm<P>,
     options: HonoAuthOptions,

@@ -12,11 +12,6 @@ import type { AuthRequestInfo } from './types';
 
 type AuthAttemptKind = keyof typeof authRateLimits;
 
-// Constants
-
-/**
- * 預設門檻，說明見 `docs/kcs/auth.md` 的「防暴力破解」。
- */
 const authRateLimits = {
     codeBySubject: {
         limit: 5,
@@ -56,10 +51,10 @@ const authRateLimits = {
     },
 } as const satisfies Record<string, { limit: number; windowSeconds: number }>;
 
-// Classes
 export class AuthRateLimitError extends AuthError {
     /**
-     * 是否為這段計數期間內第一次超過門檻；事件只在這一次記錄，之後被擋下的請求不再寫入。
+     * Whether this is the first time the threshold is exceeded within this counting period; the event is recorded only
+     * this once, and later blocked requests are not written.
      */
     readonly first: boolean;
 
@@ -70,16 +65,15 @@ export class AuthRateLimitError extends AuthError {
     }
 }
 
-// Functions
 export async function clearAuthAttempts(realmName: string, kind: AuthAttemptKind, key: string) {
     await redisClient.del(toAttemptsKey(realmName, kind, key));
 }
 
 /**
- * 先計數再驗證：先把計數加一，超過門檻即拋出 `AuthRateLimitError`，呼叫端不得再進行驗證；驗證成功後才清除計數。
- * 不可改成「先讀計數、失敗才加一」，否則並行送出的大量猜測都會通過次數檢查。
- *
- * 每種驗證用途各有自己的計數：通過其中一種驗證只清除該種的計數，不能藉此重設另一種的猜測次數。
+ * Count first, then verify: increments the count first and throws `AuthRateLimitError` once the threshold is exceeded,
+ * after which the caller must not verify; the count is cleared only after successful verification.
+ * Must not be changed to "read the count, increment only on failure", otherwise a large number of concurrent guesses
+ * would all pass the attempt check.
  */
 export async function consumeAuthAttempt(realmName: string, kind: AuthAttemptKind, key: string) {
     const { limit, windowSeconds } = authRateLimits[kind];
@@ -100,7 +94,7 @@ export async function consumeAuthAttempt(realmName: string, kind: AuthAttemptKin
 }
 
 /**
- * 以帳號為維度的 `consumeAuthAttempt`；第一次超過門檻時寫入一筆 `RateLimited` 事件。
+ * `consumeAuthAttempt` keyed by account; writes one `RateLimited` event the first time the threshold is exceeded.
  */
 export async function consumeAuthPrincipalAttempt(
     realm: Pick<AuthRealm, 'name' | 'onEvent'>,
@@ -119,7 +113,7 @@ export async function consumeAuthPrincipalAttempt(
 }
 
 /**
- * 執行會計數的驗證 `verify`；它第一次超過門檻時寫入一筆 `RateLimited` 事件。
+ * Runs the counted verification `verify`; writes one `RateLimited` event the first time it exceeds the threshold.
  */
 export async function recordAuthRateLimitAround<T>(
     realm: Pick<AuthRealm, 'name' | 'onEvent'>,
@@ -147,7 +141,7 @@ export async function recordAuthRateLimitAround<T>(
     }
 }
 
-// key 可能含有用戶端輸入的字串，雜湊後再作為 Redis key 以固定長度。
+// The key may contain client-supplied strings; hash it before using it as the Redis key to keep a fixed length.
 function toAttemptsKey(realmName: string, kind: string, key: string) {
     return authRedisKey(realmName, 'attempts', kind, cryptoSha256(key));
 }

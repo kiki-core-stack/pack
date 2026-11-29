@@ -7,17 +7,15 @@ import type { CreateJobOutboxEventInput } from '../types/job';
 
 import * as z from './zod';
 
-// Constants/Variables
 const createJobOutboxEventInputSchema = z.object({
     nextPublishAt: z.date().optional(),
     payload: z.unknown(),
     type: z.enum(JobType),
 });
 
-// Functions
-
-// Pass the business transaction's session to persist its changes and events atomically.
-// These helpers do not start or commit a transaction themselves.
+/**
+ * Does not start a transaction: pass the business transaction's session to persist its changes and events atomically.
+ */
 export async function createJobOutboxEvents(events: CreateJobOutboxEventInput[], session?: ClientSession) {
     return await JobOutboxEventModel.insertMany(
         await Promise.all(events.map(async (event) => {

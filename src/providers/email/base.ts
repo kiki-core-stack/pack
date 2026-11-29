@@ -17,7 +17,6 @@ export abstract class BaseEmailProvider<C extends EmailProviderCode> {
         this.config = cloneDeep(provider.config) as EmailProviderConfigByCode[C];
     }
 
-    // Public methods
     abstract close(): Promisable<void>;
     abstract sendEmail(sendRecord: EmailSendRecord, signal?: AbortSignal): Promise<{ transactionId?: string }>;
 }

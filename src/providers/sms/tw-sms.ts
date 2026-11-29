@@ -15,7 +15,6 @@ interface SendSmsResponseData {
     msgid?: number | string;
 }
 
-// Constants/Variables
 const apiErrorResponseCodeToMessageMap: Readonly<Record<string, string>> = {
     '00001': '狀態尚未回復',
     '00010': '帳號或密碼格式錯誤',
@@ -57,7 +56,6 @@ export class SmsTwSmsProvider extends BaseSmsProvider<SmsProviderCode.TwSms> {
         super(provider);
     }
 
-    // Private methods
     #deliveryFailure(error: unknown) {
         const responseStatus = isAxiosError(error) ? error.response?.status : undefined;
         const notAccepted = typeof responseStatus === 'number'
@@ -73,7 +71,6 @@ export class SmsTwSmsProvider extends BaseSmsProvider<SmsProviderCode.TwSms> {
         );
     }
 
-    // Public methods
     override async sendSms(smsSendRecord: SmsSendRecord, signal?: AbortSignal) {
         if (signal?.aborted) throw new SmsProviderError('Delivery cancelled before SMS call', 'not-accepted', true);
 

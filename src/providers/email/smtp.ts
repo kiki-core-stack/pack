@@ -36,7 +36,6 @@ export class EmailSmtpProvider extends BaseEmailProvider<EmailProviderCode.Smtp>
         });
     }
 
-    // Private methods
     #deliveryFailure(error: unknown) {
         const details = error instanceof Error
             ? error as Error & { code?: string; command?: string; responseCode?: number }
@@ -53,14 +52,14 @@ export class EmailSmtpProvider extends BaseEmailProvider<EmailProviderCode.Smtp>
                 'RCPT TO',
             ].includes(details?.command ?? '');
 
+        // Nodemailer also reports mid-transaction socket failures as CONN.
+        // Without explicit rejection evidence, timeout/disconnect remains unknown.
         const beforeDelivery =
             code === 'EDNS'
             || code === 'EAUTH'
             || code === 'ETLS'
             || code === 'EREQUIRETLS';
 
-        // Nodemailer also reports mid-transaction socket failures as CONN.
-        // Without explicit rejection evidence, timeout/disconnect remains unknown.
         const invalidEnvelope = code === 'EENVELOPE' && details?.command === 'API';
         const notAccepted = rejectedSend || beforeDelivery || invalidEnvelope;
 
@@ -72,7 +71,6 @@ export class EmailSmtpProvider extends BaseEmailProvider<EmailProviderCode.Smtp>
         );
     }
 
-    // Public methods
     close() {
         this.#transport.close();
     }

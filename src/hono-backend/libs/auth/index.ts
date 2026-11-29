@@ -31,14 +31,11 @@ import type { AuthManagementRoutesOptions } from './routes/management';
 
 export type HonoAuth<P extends AuthPrincipal = AuthPrincipal> = ReturnType<typeof createHonoAuth<P>>;
 
-// Constants
 const safeHttpMethods = new Set([
     'GET',
     'HEAD',
     'OPTIONS',
 ]);
-
-// Functions
 
 /**
  * Hono bindings of an auth realm: request authentication, the self-service routes and the management routes.
@@ -59,12 +56,8 @@ export function createHonoAuth<P extends AuthPrincipal>(realm: AuthRealm<P>, opt
     }
 
     /**
-     * Authenticates the request and enforces the route's auth requirements; sets `ctx.authSession`.
-     *
-     * In order: session (secret, generation, timeouts), principal still active (re-checked about every 60 seconds),
-     * restricted session still needed (the account has no second factor yet),
-     * `Origin` of write requests, IP access policy, restricted session, verification grant, and only then the idle
-     * timeout is extended, so rejected requests never extend a session.
+     * Authenticates the request and enforces the route's auth requirements; sets `ctx.authSession`. The idle timeout is
+     * extended only after every check passes, so rejected requests never extend a session.
      */
     async function authenticate(ctx: Context, meta: AuthRouteMeta = {}) {
         const request = getAuthRequestInfo(ctx, options);
@@ -116,10 +109,6 @@ export function createHonoAuth<P extends AuthPrincipal>(realm: AuthRealm<P>, opt
     return {
         assertVerification,
         authenticate,
-        /**
-         * Routes for managing the accounts of this realm by an authorized actor, who may belong to another realm.
-         * "Who may manage whom" is decided by the backend's own route permissions and data scope.
-         */
         createManagementRoutes: (managementOptions: AuthManagementRoutesOptions) => createAuthManagementRoutes(
             realm,
             options,

@@ -145,7 +145,7 @@ describe.concurrent('hasPermission', () => {
         )).toBe(false);
     });
 
-    it('should pass everything when unrestricted', ({ expect }) => {
+    it('should pass any non-empty requirement when unrestricted', ({ expect }) => {
         expect(hasPermission(
             {
                 permissions: [],
@@ -156,8 +156,8 @@ describe.concurrent('hasPermission', () => {
 
         expect(hasPermission(
             {
-                permissions: [],
-                unrestricted: false,
+                ...granted,
+                unrestricted: true,
             },
             [],
         )).toBe(false);

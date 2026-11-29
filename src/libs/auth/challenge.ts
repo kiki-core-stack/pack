@@ -7,7 +7,6 @@ import { authRedisKey } from './_internals/redis';
 
 export type AuthChallengeType = 'passwordReset' | 'secondFactor' | 'totpSetup' | 'verificationGrant' | 'webauthn';
 
-// Constants
 const authChallengeTtlSeconds: Readonly<Record<AuthChallengeType, number>> = {
     passwordReset: 300,
     secondFactor: 300,
@@ -16,17 +15,15 @@ const authChallengeTtlSeconds: Readonly<Record<AuthChallengeType, number>> = {
     webauthn: 300,
 };
 
-// Functions
-
 /**
- * 讀取並刪除挑戰（`GETDEL`）；用於只允許嘗試一次的挑戰。
+ * Reads and deletes the challenge (`GETDEL`); for challenges that allow only one attempt.
  */
 export async function consumeAuthChallenge<D>(realmName: string, type: AuthChallengeType, id: string) {
     return parseChallenge<D>(await redisClient.getdel(toChallengeKey(realmName, type, id)));
 }
 
 /**
- * 建立一次性挑戰並回傳其 ID。ID 本身是秘密，Redis 只以其雜湊作為 key。
+ * Creates a one-time challenge and returns its ID. The ID itself is a secret; Redis uses only its hash as the key.
  */
 export async function createAuthChallenge(realmName: string, type: AuthChallengeType, data: object) {
     const id = generateRandomToken();
@@ -41,14 +38,15 @@ export async function createAuthChallenge(realmName: string, type: AuthChallenge
 }
 
 /**
- * 刪除挑戰；回傳是否確實刪除了一筆。驗證通過後以回傳值作為唯一的放行條件，保證同一個挑戰只能成功一次。
+ * Deletes the challenge; returns whether one was actually deleted. After verification passes, the return value is the
+ * sole condition for allowing it, ensuring the same challenge can succeed only once.
  */
 export async function deleteAuthChallenge(realmName: string, type: AuthChallengeType, id: string) {
     return await redisClient.del(toChallengeKey(realmName, type, id)) === 1;
 }
 
 /**
- * 讀取挑戰但不刪除；用於驗證失敗可重試的挑戰。
+ * Reads the challenge without deleting it; for challenges whose failed verification can be retried.
  */
 export async function getAuthChallenge<D>(realmName: string, type: AuthChallengeType, id: string) {
     return parseChallenge<D>(await redisClient.get(toChallengeKey(realmName, type, id)));

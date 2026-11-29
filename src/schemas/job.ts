@@ -1,10 +1,6 @@
 import { JobType } from '../constants/job';
 import * as z from '../libs/zod';
 
-/**
- * Job outbox event payloads by `type`; validate with `jobOutboxEventPayloadVariants.parse(type, payload)` (or
- * `safeParse`).
- */
 export const jobOutboxEventPayloadVariants = z.discriminatedMap(
     'type',
     'payload',

@@ -5,11 +5,10 @@ import {
 
 import { Semaphore } from 'es-toolkit';
 
-// Constants/Variables
-
 /**
- * RFC 9106 低記憶體建議的 64 MiB、3 次迭代；Bun 僅支援 parallelism 1。
- * 調整參數後，舊雜湊仍可驗證，並由 isArgon2PasswordHashOutdated 判斷是否需要重新雜湊。
+ * 64 MiB and 3 iterations per the RFC 9106 low-memory recommendation; Bun only supports parallelism 1.
+ * Existing hashes stay verifiable after changing the parameters; `isArgon2PasswordHashOutdated` decides whether to
+ * rehash.
  */
 const argon2HashOptions = {
     algorithm: 'argon2id',
@@ -18,9 +17,11 @@ const argon2HashOptions = {
 } as const satisfies Bun.Password.Argon2Algorithm;
 
 /**
- * 每個雜湊／驗證約佔用 memoryCost 的記憶體，同時執行數以可用記憶體的 1/8 與核心數取較小值（至少 1），
- * 避免大量並行登入耗盡記憶體；超過上限的請求排隊等待。
- * 可用記憶體取主機與 cgroup 限制較小者；核心數未考慮 CPU quota。
+ * Each hash/verify uses about `memoryCost` of memory. The concurrency is the smaller of 1/8 of the available memory and
+ * the CPU core count (at least 1), so a burst of concurrent logins cannot exhaust memory; requests over the limit
+ * queue up.
+ * Available memory is the smaller of the host and cgroup limits; CPU quota is not taken into account for the core
+ * count.
  */
 const availableMemoryBytes = Math.min(totalmem(), process.constrainedMemory() || Infinity);
 const argon2MemoryCostBytes = argon2HashOptions.memoryCost * 1024;
@@ -31,7 +32,6 @@ const argon2Semaphore = new Semaphore(
 const argon2HashParamsPattern = /^\$argon2id\$v=\d+\$m=(\d+),t=(\d+),p=\d+\$/;
 let missingPasswordHash: Promise<string> | undefined;
 
-// Functions
 async function getMissingPasswordHash() {
     missingPasswordHash ??= hashPasswordWithArgon2('missing-password').catch((error: unknown) => {
         missingPasswordHash = undefined;
@@ -42,7 +42,8 @@ async function getMissingPasswordHash() {
 }
 
 export async function hashPasswordWithArgon2(password: string) {
-    // Bun 會把非字串值轉成字串雜湊（例如 null 變成 "null"），必須在此擋下。
+    // Bun converts non-string values to strings before hashing (e.g. null becomes "null"), so they must be rejected
+    // here.
     if (typeof password !== 'string') throw new TypeError('Password must be a string');
     return await withArgon2Semaphore(async () => await Bun.password.hash(password, argon2HashOptions));
 }
@@ -57,8 +58,9 @@ export function isArgon2PasswordHashOutdated(hashed: string) {
 }
 
 /**
- * hashed 為 undefined（例如帳號不存在）時，改以相同參數的假雜湊驗證後回傳 false，讓回應時間與帳號存在時一致。
- * 雜湊格式錯誤時回傳 false。
+ * When `hashed` is undefined (e.g. the account does not exist), verify against a dummy hash with the same parameters
+ * and return false, so the response time matches that of an existing account.
+ * Returns false when the hash format is invalid.
  */
 export async function verifyPasswordWithArgon2(hashed: string | undefined, input: string) {
     const targetHash = hashed ?? await getMissingPasswordHash();

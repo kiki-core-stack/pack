@@ -4,14 +4,11 @@ import * as z from 'zod';
 import { defaultLocale } from '../../../i18n/locales';
 import type { ApiErrorDefinition } from '../../types/api';
 
-// Constants
-
 // Schemas with a meta `id` become shared OpenAPI components, so each error and the data-less success response are
 // documented (and generated into client types) once instead of inline in every route.
 const apiErrorResponseSchemas = new WeakMap<ApiErrorDefinition, z.ZodObject>();
 const dataLessSuccessResponseSchema = z.object({ success: z.literal(true) }).meta({ id: 'ApiSuccessResponse' });
 
-// Functions
 /**
  * Builds route docs responses for API errors, grouped by status; use as `apiDocs.errors` (`export * as apiDocs`).
  * Prefer `apiDocs.responses`, which also documents the success response.
@@ -43,6 +40,7 @@ export function errors(...definitions: ApiErrorDefinition[]) {
     return responses;
 }
 
+// Checked by shape: downstream may load another zod copy, so `instanceof z.ZodType` is unreliable.
 function isApiErrorDefinition(value: ApiErrorDefinition | z.ZodType): value is ApiErrorDefinition {
     return 'code' in value && 'status' in value;
 }
@@ -60,7 +58,6 @@ function isApiErrorDefinition(value: ApiErrorDefinition | z.ZodType): value is A
 export function responses(...errorDefinitions: ApiErrorDefinition[]): Record<number, z.ZodType>;
 export function responses(dataSchema: z.ZodType, ...errorDefinitions: ApiErrorDefinition[]): Record<number, z.ZodType>;
 export function responses(...args: Array<ApiErrorDefinition | z.ZodType>) {
-    // Checked by shape: downstream may load another zod copy, so `instanceof z.ZodType` is unreliable.
     const [first, ...rest] = args;
     const dataSchema = first && !isApiErrorDefinition(first) ? first : undefined;
     const errorDefinitions = (dataSchema ? rest : args) as ApiErrorDefinition[];

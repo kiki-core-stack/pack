@@ -4,8 +4,6 @@ import * as z from 'zod';
 
 type EnumLike = Readonly<Record<string, number | string>>;
 
-// Functions
-
 /**
  * Enum schema registered as a shared OpenAPI component (`id`), documenting each value via `x-enum-varnames` and
  * `x-enum-descriptions` (the `labels` text, i.e. the default locale's catalog entry, falling back to the enum key).

@@ -22,9 +22,6 @@ export interface AutoConvertAnimatedImageToWebpInput {
 }
 
 export interface ConvertImageInput<F extends keyof FormatEnum = 'webp'> {
-    /**
-     * Defaults to `webp`.
-     */
     format?: F;
     image: BinaryInput;
     inputOptions?: SharpOptions;
@@ -32,13 +29,11 @@ export interface ConvertImageInput<F extends keyof FormatEnum = 'webp'> {
     resizeOptions?: ResizeOptions;
 }
 
-// Constants/Variables
 const animatedMimeTypes = new Set([
     'image/gif',
     'image/webp',
 ]);
 
-// Functions
 export async function autoConvertAnimatedImageToWebp(input: AutoConvertAnimatedImageToWebpInput) {
     return await convertImage({
         image: 'buffer' in input.image ? input.image.buffer : input.image,
@@ -54,9 +49,6 @@ export async function autoConvertAnimatedImageToWebp(input: AutoConvertAnimatedI
     });
 }
 
-/**
- * Applies the EXIF orientation by default; output quality defaults to 75.
- */
 export async function convertImage<F extends keyof FormatEnum = 'webp'>(input: ConvertImageInput<F>) {
     const image = sharp(
         await toBuffer(input.image),

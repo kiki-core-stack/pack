@@ -26,7 +26,6 @@ import { ApiError } from '../libs/api/error';
 import { getRequestLocale } from '../middlewares/locale-detector';
 import type { ApiErrorDefinition } from '../types/api';
 
-// Constants/Variables
 const authErrorCodeToApiErrorMap: Readonly<Record<AuthErrorCode, ApiErrorDefinition>> = {
     ...apiErrors.auth,
     forbidden: apiErrors.common.forbidden,
@@ -49,17 +48,13 @@ for (const definition of objectValues(apiErrors.common)) {
     }
 }
 
-// Functions
 function apiErrorToResponse(ctx: Context, error: ApiError, locale = getRequestLocale(ctx)) {
     const requestId = ctx.get('requestId' as never) as string | undefined;
     return ctx.json(error.toResponseData(locale, requestId), error.statusCode);
 }
 
 /**
- * Sends every error as the API error format with messages in the request's locale: `ApiError` as is, validation errors
- * as `validationFailed`, known Hono/MongoDB errors as their common errors, and anything else as `internalServerError`.
- *
- * Server errors (5xx) are logged as errors with their cause; client errors (4xx) only at debug level.
+ * Sends every error in the API error format with messages in the request's locale.
  */
 export function setupHonoAppErrorHandling(
     honoApp: Hono,

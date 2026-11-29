@@ -4,13 +4,10 @@ import { cryptoSha256 } from '@kikiutils/shared/crypto-hash';
 
 import { encodeBase32 } from './_internals/crypto';
 
-// Constants
 const recoveryCodeCount = 10;
 
-// Functions
-
 /**
- * 回傳的明文只顯示一次；資料庫只存 `hashAuthRecoveryCode` 的結果。
+ * The returned plaintext is shown only once; the database stores only the result of `hashAuthRecoveryCode`.
  */
 export function generateAuthRecoveryCodes() {
     return Array.from(

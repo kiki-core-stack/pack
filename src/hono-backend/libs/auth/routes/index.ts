@@ -14,11 +14,6 @@ import { createAuthQrCodeLoginRoutes } from './qr-code-login';
 import { createAuthSecurityRoutes } from './security';
 import { createAuthVerificationRoutes } from './verification';
 
-// Functions
-
-/**
- * See `docs/kcs/auth.md` for the flows.
- */
 export function createAuthRoutes<P extends AuthPrincipal>(
     realm: AuthRealm<P>,
     options: HonoAuthOptions,

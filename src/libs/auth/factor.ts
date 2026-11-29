@@ -52,9 +52,8 @@ export type AuthFactorProof =
       password: string;
   };
 
-// Constants
-
-// 密碼、驗證碼與第二因子分開計數：其中一種通過不能清除另一種的猜測次數。驗證碼由 `verifyAuthCode` 自行計數。
+// Password, verification code and second factor are counted separately: passing one must not clear the guess count of
+// another. Verification codes are counted by `verifyAuthCode` itself.
 const proofFactorToAttemptKindMap = {
     passkey: 'secondFactorByPrincipal',
     password: 'currentPasswordByPrincipal',
@@ -62,11 +61,6 @@ const proofFactorToAttemptKindMap = {
     totp: 'secondFactorByPrincipal',
 } as const satisfies Record<Exclude<AuthFactorProof['factor'], 'code'>, string>;
 
-// Functions
-
-/**
- * 自訂 `verifyPassword` 的 realm 密碼不一定存在帳號文件的 `password`，一律視為有。
- */
 export function hasAuthPassword<P extends AuthPrincipal>(realm: AuthRealm<P>, principal: P) {
     if (realm.hasPassword) return realm.hasPassword(principal);
     return !!realm.verifyPassword || !!(principal as P & { password?: string }).password;
@@ -85,7 +79,7 @@ export function listAuthVerificationFactors<P extends AuthPrincipal>(
 }
 
 /**
- * 超過嘗試次數的失敗已在計數時記錄過一次，這裡不再重複寫入。
+ * Failures beyond the attempt limit were already recorded once when counted, so they are not written again here.
  */
 export async function recordAuthFailure(
     realm: Pick<AuthRealm, 'name' | 'onEvent'>,
@@ -113,11 +107,8 @@ export function toAuthTotpSecretContext(realm: Pick<AuthRealm, 'name'>, principa
 }
 
 /**
- * 驗證因子，登入的第二步與高危操作驗證共用；成功回傳所使用的因子，失敗拋出 `AuthError`。
- *
- * - 登入的第二步可用 passkey、TOTP、救援碼；高危操作驗證可用的因子見 `listAuthVerificationFactors`。
- * - 先計數再驗證，以帳號為維度（驗證碼由 `verifyAuthCode` 計數）；成功後清除計數。
- *   第一次超過門檻時寫入一筆 `RateLimited` 事件。
+ * Shared by the second login step and high-risk operation verification; returns the factor used on success. Counts per
+ * account first, then verifies, and clears the count on success.
  */
 export async function verifyAuthFactor<P extends AuthPrincipal>(
     realm: AuthRealm<P>,
@@ -136,7 +127,8 @@ export async function verifyAuthFactor<P extends AuthPrincipal>(
             : listAuthSecondFactors(realm, setting);
 
         const failure = new AuthError(proof.factor === 'password' ? 'incorrectPassword' : 'invalidVerificationCode');
-        // 驗證碼由 `verifyAuthCode` 計數，因此先驗證再看是否可用：不可用的驗證碼同樣受限流。
+        // Verification codes are counted by `verifyAuthCode`, so verify first and then check availability: an
+        // unavailable code is rate limited as well.
         const isCodeValid = proof.factor === 'code' && await recordAuthRateLimitAround(
             realm,
             principalId,
@@ -146,7 +138,7 @@ export async function verifyAuthFactor<P extends AuthPrincipal>(
         );
 
         if (!usableFactors.includes(proof.factor)) throw failure;
-        // 第二因子列在可用的因子內時，帳號設定必定存在。
+        // When a second factor is listed among the available factors, the account setting must exist.
         switch (proof.factor) {
             case 'code':
                 if (!isCodeValid) throw failure;
@@ -182,7 +174,8 @@ export async function verifyAuthFactor<P extends AuthPrincipal>(
 }
 
 /**
- * 驗證帳號的密碼。帳號沒有密碼時以 dummy hash 維持相同耗時後回傳 false。
+ * Verifies the account's password. When the account has no password, a dummy hash keeps the timing the same, then
+ * returns false.
  */
 export async function verifyAuthPrincipalPassword<P extends AuthPrincipal>(
     realm: AuthRealm<P>,
@@ -194,7 +187,7 @@ export async function verifyAuthPrincipalPassword<P extends AuthPrincipal>(
     return await (principal as P & { verifyPassword: (password: string) => Promise<boolean> }).verifyPassword(password);
 }
 
-// 尚未使用才標記為已使用；並行使用同一組救援碼只有一個能通過。
+// Marked as used only if not yet used; of concurrent uses of the same recovery code, only one passes.
 async function verifyRecoveryCode(setting: AuthPrincipalSetting, code: string) {
     const updateResult = await AuthPrincipalSettingModel.updateOne(
         {
@@ -214,13 +207,16 @@ async function verifyRecoveryCode(setting: AuthPrincipalSetting, code: string) {
 
 async function verifyTotp(realm: Pick<AuthRealm, 'name'>, setting: AuthPrincipalSetting, code: string) {
     const context = toAuthTotpSecretContext(realm, setting.principalId.toString());
-    // 找不到對應的加密金鑰時視為無法驗證，使用者改用 passkey 或救援碼，或由有管理權限者重設。
+    // A missing matching encryption key is treated as unverifiable; the user switches to a passkey or recovery code, or
+    // someone with admin permission resets it.
     const secret = setting.totp && decryptAuthSecret(setting.totp.secret, context);
     const step = secret && verifyAuthTotpCode(secret.value, code);
     if (!secret || step === undefined) throw new AuthError('invalidVerificationCode');
 
-    // 目前值小於新值才更新：同一步或更早的驗證碼一律拒絕，並行送出的同一組驗證碼只有一個能通過。
-    // 密鑰也必須仍是剛驗證的那一個：期間被移除或重新綁定時，這次驗證不算數，也不會把舊密鑰寫回。
+    // Update only if the current value is less than the new one: a code from the same or an earlier time step is always
+    // rejected, and of concurrent submissions of the same code only one passes.
+    // The secret must also still be the one just verified: if it was removed or rebound in the meantime, this
+    // verification does not count and the old secret is not written back.
     const updateResult = await AuthPrincipalSettingModel.updateOne(
         {
             '_id': setting._id,
@@ -230,7 +226,8 @@ async function verifyTotp(realm: Pick<AuthRealm, 'name'>, setting: AuthPrincipal
         {
             $set: {
                 'totp.lastUsedStep': step,
-                // 密文不是用第一把金鑰加密時，順便改用第一把重新加密。
+                // If the ciphertext was not encrypted with the first key, re-encrypt it with the first key at the same
+                // time.
                 ...secret.outdated && { 'totp.secret': encryptAuthSecret(secret.value, context) },
             },
         },

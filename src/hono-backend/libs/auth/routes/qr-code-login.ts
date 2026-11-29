@@ -21,11 +21,9 @@ import {
 } from '../_internals/route';
 import type { AuthRoutesContext } from '../_internals/route';
 
-// Constants
 const { createHandlers } = createFactory();
 const qrTokenValidator = apiValidator('json', z.object({ qrToken: idSchema }));
 
-// Functions
 export function createAuthQrCodeLoginRoutes<P extends AuthPrincipal>({
     assertVerification,
     getRequest,

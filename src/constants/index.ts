@@ -42,7 +42,6 @@ export enum CommonStatus {
 export const commonStatuses: readonly CommonStatus[] = getEnumNumberValues(CommonStatus);
 
 /**
- * Fixed Redis key prefix for this project.
  * Projects forked from the base pack must replace it with their own prefix.
  */
 export const projectRedisKeyPrefix = 'kiki-core-stack';

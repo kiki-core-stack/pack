@@ -21,14 +21,13 @@ import {
     platformConfigCache,
 } from './_internals/config';
 
-// Constants/Variables
 const ipv4MappedIpv6AddressRange: IpAddressRange = {
     end: 0xFFFFFFFFFFFFn,
     start: 0xFFFF00000000n,
 };
 
 /**
- * 規則開關存在 System 設定中，因此依賴該設定的版本號。
+ * The rule switch is stored in the System settings, so this depends on that setting's version.
  */
 const platformIpAccessPolicySnapshotCache = new VersionedCache({
     dependsOn: [platformConfigCache.asDependency(PlatformScope.System)],
@@ -41,13 +40,12 @@ const platformIpAccessPolicySnapshotCache = new VersionedCache({
     name: 'platform:ipAccessPolicy:snapshot',
 });
 
-// Functions
 /**
- * 檢查所有適用且啟用的IP存取規則；任一黑名單命中或白名單未命中即拒絕。
- * scope 由呼叫端的路由提供，未提供時只檢查 `PlatformScope.System` 的規則（一律會檢查）；
- * principalId 必須來自該入口已驗證的身分。
- * 未提供 principalId 時不匹配指定帳號規則；身分識別後須再檢查。
- * 規則載入／快取操作失敗會拋錯（失敗結果會短暫快取），HTTP 回應由呼叫端決定。
+ * Denied if any applicable blacklist matches or whitelist does not match; `PlatformScope.System` rules are always
+ * checked.
+ * `principalId` must come from an identity already verified by that entry point; when omitted, rules for specific
+ * accounts are not matched, so check again with `principalId` once the identity is confirmed.
+ * Throws when rules fail to load; the failure result is cached briefly.
  */
 export async function checkPlatformIpAccessPolicy(
     ip: null | string | undefined,
@@ -122,7 +120,7 @@ export async function checkPlatformIpAccessPolicy(
 }
 
 /**
- * 其他實例最多約 1 秒後套用。
+ * Other instances apply it after about 1 second at most.
  */
 export async function clearPlatformIpAccessPolicyCache() {
     await platformIpAccessPolicySnapshotCache.invalidate();
@@ -139,7 +137,8 @@ function getPlatformIpAccessPolicyTargetKey(scope: PlatformScope, principalId?: 
 }
 
 /**
- * 直接讀取資料庫中的 System 設定，避免拿到本機尚未重新確認的設定快取。
+ * Reads the System settings directly from the database, to avoid a local settings cache that has not been revalidated
+ * yet.
  */
 async function loadCompiledPlatformIpAccessPolicySnapshot(): Promise<CompiledPlatformIpAccessPolicySnapshot> {
     const targetKeyToPlatformIpAccessPoliciesMap = new Map<string, CompiledPlatformIpAccessPolicy[]>();
@@ -184,7 +183,8 @@ async function loadCompiledPlatformIpAccessPolicySnapshot(): Promise<CompiledPla
                 start,
             });
 
-            // 檢查時 IPv4-mapped IPv6 位址會轉為 IPv4，因此將 IPv6 區間與 IPv4-mapped 區段的交集另存為 IPv4 區間。
+            // IPv4-mapped IPv6 addresses are converted to IPv4 during checks, so the intersection of an IPv6 range and
+            // the IPv4-mapped block is stored separately as an IPv4 range.
             if (version === 'ipv6' && start <= ipv4MappedIpv6AddressRange.end && end >= ipv4MappedIpv6AddressRange.start) {
                 const mappedStart = start > ipv4MappedIpv6AddressRange.start ? start : ipv4MappedIpv6AddressRange.start;
                 const mappedEnd = end < ipv4MappedIpv6AddressRange.end ? end : ipv4MappedIpv6AddressRange.end;
@@ -260,7 +260,8 @@ function mergeIpAddressRanges(ranges: IpAddressRange[]) {
 }
 
 /**
- * 僅接受標準寫法（node:net 的嚴格檢查），拒絕帶 zone ID 的 IPv6；IPv4-mapped IPv6 會轉為 IPv4。
+ * Only standard notation is accepted (strict `node:net` check); IPv6 with a zone ID is rejected; IPv4-mapped IPv6 is
+ * converted to IPv4.
  */
 function parseIpAddress(ip: null | string | undefined) {
     if (!ip) return;

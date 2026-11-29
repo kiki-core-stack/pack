@@ -1,10 +1,8 @@
 import { Buffer } from 'node:buffer';
 import { randomBytes } from 'node:crypto';
 
-// Constants
 const base32Alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
-// Functions
 export function decodeBase32(value: string) {
     let bits = 0;
     let bitCount = 0;

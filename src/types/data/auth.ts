@@ -10,7 +10,7 @@ import type {
 export type AuthLoginResultData =
   | {
       /**
-       * 受限工作階段只能綁定第二因子，綁定完成後才換發正常工作階段。
+       * A restricted session can only bind a second factor; a normal session is issued after binding completes.
        */
       restricted: boolean;
       state: 'completed';
@@ -23,7 +23,8 @@ export type AuthLoginResultData =
 
 export interface AuthChangePasswordData {
     /**
-     * 需要目前密碼時才填（見安全性總覽的 `passwordChangeRequiresCurrentPassword`）。
+     * Only filled when the current password is required (see `passwordChangeRequiresCurrentPassword` in the security
+     * overview).
      */
     currentPassword?: string;
     newPassword: string;
@@ -59,32 +60,32 @@ export interface AuthQrCodeLoginCreationData {
     expiresInSeconds: number;
 
     /**
-     * 只留在建立請求的裝置，用來輪詢結果。
+     * Stays only on the device that created the request, used to poll for the result.
      */
     pollSecret: string;
 
     /**
-     * 放進 QR Code 的網址，供已登入裝置核准。
+     * Goes in the URL encoded in the QR code, for an already signed-in device to approve.
      */
     qrToken: string;
 }
 
 /**
- * 已登入裝置掃描後看到的請求方資訊。
+ * Requester information shown after an already signed-in device scans the code.
  */
 export interface AuthQrCodeLoginInfoData {
     createdAt: string;
     ip?: string;
 
     /**
-     * 核准前是否需要高危操作驗證。
+     * Whether high-risk operation verification is required before approval.
      */
     requiresVerification: boolean;
     userAgent?: string;
 }
 
 /**
- * 第一次綁定第二因子時才有救援碼，明文只回傳這一次。
+ * Recovery codes exist only when the first second factor is bound; the plaintext is returned only this once.
  */
 export interface AuthRecoveryCodesData {
     recoveryCodes?: string[];
@@ -92,13 +93,14 @@ export interface AuthRecoveryCodesData {
 
 export interface AuthSecurityOverviewData {
     /**
-     * 帳號是否已設定密碼；以外部身分註冊的帳號可能沒有。
+     * Whether the account has a password set; accounts registered with an external identity may not.
      */
     hasPassword: boolean;
     passkeys: AuthPasskeyData[];
 
     /**
-     * 變更密碼是否要輸入目前密碼；否則只需高危操作驗證。
+     * Whether changing the password requires entering the current password; otherwise only high-risk operation
+     * verification is needed.
      */
     passwordChangeRequiresCurrentPassword: boolean;
     qrCodeLoginEnabled: boolean;
@@ -106,29 +108,30 @@ export interface AuthSecurityOverviewData {
     totpConfirmedAt?: string;
     twoFactor: {
         /**
-         * 本人是否開啟。
+         * Whether the account owner enabled it.
          */
         enabled: boolean;
 
         /**
-         * 此帳號是否被有管理權限者強制。
+         * Whether this account is forced by someone with administrative permission.
          */
         enforced: boolean;
 
         /**
-         * 平台設定是否強制所有帳號。
+         * Whether platform settings force it for all accounts.
          */
         required: boolean;
     };
 
     /**
-     * realm 支援密碼金鑰時才有。
+     * Present only when the realm supports passkeys.
      */
     webauthn?: {
         rpId: string;
 
         /**
-         * 只在本人的總覽且帳號設定已建立時回傳，供前端以 WebAuthn Signal API 通知密碼管理工具哪些密碼金鑰仍有效。
+         * Returned only in the owner's own overview when the account setting exists, so the frontend can use the
+         * WebAuthn Signal API to tell password managers which passkeys are still valid.
          */
         userHandle?: string;
     };
@@ -136,7 +139,7 @@ export interface AuthSecurityOverviewData {
 
 export interface AuthSentCodeData {
     /**
-     * 遮罩後的收件位址，realm 有提供時才有。
+     * Masked recipient address, present only when the realm provides one.
      */
     destinationHint?: string;
 }
@@ -157,7 +160,7 @@ export interface AuthTotpSetupData {
     secret: string;
 
     /**
-     * `otpauth://` 網址，供驗證器掃描。
+     * `otpauth://` URL for an authenticator to scan.
      */
     uri: string;
 }

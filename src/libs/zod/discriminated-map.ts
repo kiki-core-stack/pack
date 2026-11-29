@@ -15,8 +15,6 @@ type InputSchemaOption<
 
 type SchemaMap = Readonly<Record<number | string, z.ZodType>>;
 
-// Functions
-
 /**
  * Values whose schema depends on a discriminator, e.g. provider configs by `code` or log metadata by `type`, defined
  * once as a map of discriminator value to schema:

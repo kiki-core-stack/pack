@@ -75,10 +75,9 @@
 - 順延：以 `SET … XX EX <ttl>`（存在才寫入）更新最後活動時間與 TTL，已被踢除的工作階段不會被寫回。受限工作階段不順延。
 - 踢除單一工作階段：刪除該 key、呼叫 `onSessionsRevoked`，再從集合移除。登出即踢除目前的工作階段並清除 cookie。
 - 全部踢除（`revokeAllAuthSessions`）：世代計數加一（單一原子指令）。世代與目前計數不符的工作階段一律無效，不會漏掉同時建立中的工作階段。接著讀出上一個世代的集合、刪除其中所有工作階段與集合本身，並呼叫 `onSessionsRevoked`。
-- 踢除其他全部（`revokeOtherAuthSessions`）：讀出「目前工作階段所屬世代」的集合，以一個 `DEL` 刪除自己以外的工作階段、呼叫 `onSessionsRevoked`，再從集合移除這些 ID。不升世代、不換發，目前的工作階段與綁在它上面的長連線都不受影響。事件類型為 `OtherSessionsRevoked`，`count` 是實際刪除的筆數。
+- 踢除其他全部（`revokeOtherAuthSessions`）：只刪除「目前工作階段所屬世代」集合中的其他工作階段，不升世代、不換發，目前的工作階段與綁在它上面的長連線都不受影響。
   - 目前的工作階段不在該集合內（所屬世代已被全部踢除）即回 `sessionInvalid`；對象限定在所屬世代，不會動到之後世代的工作階段。
   - 讀出集合之後才建立的工作階段不在對象內。帳號疑似遭盜用時應變更密碼（全部踢除），而不是踢除其他全部。
-  - `onSessionsRevoked` 收到的是踢除的對象，可能包含已過期或已被別的請求刪除的 ID。
 - 變更與踢除分屬資料庫與 Redis，無法一起提交。變更密碼與重設雙重驗證以 `revokeAllAuthSessionsAround` 在變更前後各全部踢除一次：先踢除，踢除失敗時變更不會發生；變更後再踢除，清掉兩次踢除之間以舊憑證登入的工作階段。變更後的那次踢除失敗時，只有這段期間以舊憑證登入的工作階段會留下。
 - 本人變更密碼（`changeAuthPassword`）：全部踢除，目前裝置也要重新登入，只記錄 `PasswordChanged`；重設密碼（`resetAuthPassword`）同樣全部踢除，記錄 `PasswordReset`。`AllSessionsRevoked` 只用於管理端的全部踢除。
 - 換發（受限工作階段換發正常工作階段）：
@@ -181,7 +180,7 @@ realm 有填 `messenger` 才支援「未登入的重設密碼」與「以驗證�
 
 pack 內建的流程中，驗證碼只用在已登入時的驗證身分：六位數靠限流才安全，未登入的重設密碼沒有工作階段可以綁定，對大量帳號同時嘗試時擋不住，因此使用猜不到的 token。
 
-一次性驗證碼（`libs/auth/code.ts` 的 `createAuthCode`／`verifyAuthCode`）：
+一次性驗證碼（`createAuthCode`／`verifyAuthCode`）：
 
 - 六位數字、有效 5 分鐘，Redis 只存雜湊。同一個 `(用途, 對象)` 只有最新的一組有效。
 - 驗證先計數再比對，通過後以「刪除成功」放行，同一組只能成功一次。猜測次數以 `(用途, 對象)` 計數，通過後歸零，超過門檻即作廢目前的驗證碼；寄出新的一組不會歸零，否則任何人都能靠重新寄送換取更多次猜測。
@@ -246,10 +245,6 @@ pack 內建的流程中，驗證碼只用在已登入時的驗證身分：六位
 - 通過後取得 `verificationGrant`：綁定帳號、`sessionId` 與操作名稱、一次性、有效 2 分鐘，沒有放行期。操作名稱可帶目標 ID（例如 `deleteProject:<id>`），讓憑據只對該目標有效。用戶端以 `X-Auth-Verification` 標頭帶上，讀取即刪除並比對，不符即回 `verificationRequired`。
 - `auth.manageTwoFactor`：管理端的重設雙重驗證與取消 `twoFactorEnforced`；操作者需先在自己的 realm 驗證身分（設定強制不需要）。
 
-### 工作階段管理
-
-- 管理端的操作者不限於總後台管理員，也可以是其他 realm 或同一 realm 的帳號（例如商戶管理自己的子帳號）；pack 只提供操作本身並記錄操作者，「誰可以管理誰」由各後端的路由以權限與資料範圍判斷。
-
 ### 防暴力破解
 
 以 Redis 計數並設定過期時間。不論部署環境是否另有 nginx 等外層限流都啟用；外層按 IP 的流量限制可另外設定，但無法取代按帳號的計數。
@@ -282,7 +277,7 @@ pack 內建的流程中，驗證碼只用在已登入時的驗證身分：六位
 
 安全性紀錄的列表不由 pack 提供路由：各後端以自己的分頁與過濾機制查詢 `AuthEventModel`，並一律強制加上 `realm` 與 `principalId` 的條件。本人查看時 `principalId` 是登入者，管理端查看他人時是被管理的帳號。
 
-`createManagementRoutes`：操作者的登入與權限由後端自己的 middleware 檢查；對象可透過 `getTargetPrincipalId` 改為以權限與資料範圍篩選。對象可以是操作者本人：全部踢除與重設雙重驗證會連同操作者目前的工作階段一起登出。
+`createManagementRoutes`：操作者不限於總後台管理員，也可以是其他 realm 或同一 realm 的帳號（例如商戶管理自己的子帳號）；pack 只提供操作本身並記錄操作者，操作者的登入與權限由後端自己的 middleware 檢查，「誰可以管理誰」由 `getTargetPrincipalId` 以權限與資料範圍篩選。對象可以是操作者本人：全部踢除與重設雙重驗證會連同操作者目前的工作階段一起登出。
 
 - ws.io 的連線驗證：ws.io-server 把 cookie 的 token 與來源 IP 交給後端的內部路由，後端呼叫 `authenticateAuthConnection(realm, token, { ip })`。它與 HTTP 的 `authenticate` 共用工作階段驗證，另外拒絕受限工作階段並檢查 IP 存取政策，但不順延工作階段。ws.io-server 在握手時驗證一次，連線期間定期重新驗證，收到 4xx 即斷線；握手時的 `Origin` 檢查由 ws.io-server 自行處理。
 - 踢除時的即時斷線：realm 的 `onSessionsRevoked` 發出 `WsIoEventNames.ToServer.AuthSessionsRevoked`（realm 名稱、帳號、工作階段 ID），ws.io-server 中斷綁在這些工作階段上的連線；斷線前是否通知前端、前端如何提示由下游實作。踢除其他裝置時，目前的工作階段不在清單內，它的連線不受影響。通知失敗只記錄錯誤，正確性由定期重新驗證保證。

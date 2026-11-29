@@ -36,13 +36,10 @@ declare module 'hono' {
 // Stored token layout: base64 authTag (24 chars) + base64 iv (16 chars) + base64 ciphertext of [issuedAtMs, data].
 type StoredData = [number, PartialCookieSessionData];
 
-// Constants/Variables
 const authTagLength = 24;
 const ivLength = 16;
 const keyDerivationInfo = 'kcs:cookie-session';
 const minKeyByteLength = 32;
-
-// Functions
 
 /**
  * Cookie session as an encrypted (AES-256-GCM) and tamper-proof token holding small per-browser data, e.g. OAuth state.
@@ -51,7 +48,6 @@ const minKeyByteLength = 32;
  * single-use values or revocation; use a server-side store for those.
  */
 export function cookieSession(options: CookieSessionOptions): MiddlewareHandler {
-    // A comma-separated string (e.g. from an env variable) is a list of keys, so keys cannot contain commas.
     const keys = [options.keys].flat().flatMap((value) => value.split(',')).map((key) => key.trim()).filter(Boolean);
     const ciphers = keys.map((key) => {
         const secret = Buffer.from(key);
@@ -75,7 +71,6 @@ export function cookieSession(options: CookieSessionOptions): MiddlewareHandler 
     const maxTokenLength = options.maxTokenLength ?? 3800;
     const { tokenHandler } = options;
 
-    // Functions
     function decrypt(token: string) {
         const authTag = token.substring(0, authTagLength);
         const iv = token.substring(authTagLength, authTagLength + ivLength);

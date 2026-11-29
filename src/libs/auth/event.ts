@@ -4,13 +4,11 @@ import { logger } from '../_internals/logger';
 import type { AuthRealm } from './realm';
 import type { RecordAuthEventInput } from './types';
 
-// Constants
 const maxAuthUserAgentLength = 512;
 
-// Functions
-
 /**
- * 寫入驗證事件並呼叫 realm 的 `onEvent`。寫入或回呼失敗只記錄錯誤，不讓原本的操作失敗。
+ * Writes an auth event and calls the realm's `onEvent`. Failures to write or call back are only logged and never fail
+ * the original operation.
  */
 export async function recordAuthEvent(realm: Pick<AuthRealm, 'name' | 'onEvent'>, input: RecordAuthEventInput) {
     try {
@@ -44,7 +42,7 @@ export async function recordAuthEvent(realm: Pick<AuthRealm, 'name' | 'onEvent'>
 }
 
 /**
- * User-Agent 由用戶端決定，儲存前截斷以免被用來灌大資料。
+ * The User-Agent is client-controlled; truncated before storage so it cannot be used to inflate data.
  */
 export function truncateAuthUserAgent(userAgent?: string) {
     return userAgent?.slice(0, maxAuthUserAgentLength) || undefined;

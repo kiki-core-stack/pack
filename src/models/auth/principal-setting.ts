@@ -19,24 +19,26 @@ export interface AuthPrincipalSetting {
     recoveryCodes: AuthPrincipalSettingRecoveryCode[];
 
     /**
-     * 每次變更「有哪些因子、是否開啟或被強制」就加一，作為 `mutateAuthPrincipalSetting` 的更新條件。
+     * Incremented on every change to which factors exist or whether they are enabled or enforced; used as the update
+     * condition of `mutateAuthPrincipalSetting`.
      */
     revision: number;
     totp?: AuthPrincipalSettingTotp;
 
     /**
-     * 本人是否開啟雙重驗證；只有在已綁定至少一個第二因子時才能為 true。
+     * Whether the account owner enabled two-factor authentication; can only be true when at least one second factor is
+     * bound.
      */
     twoFactorEnabled: boolean;
 
     /**
-     * 此帳號是否被有管理權限者強制使用雙重驗證。
+     * Whether this account is forced to use two-factor authentication by someone with administrative permission.
      */
     twoFactorEnforced: boolean;
     updatedAt: Date;
 
     /**
-     * 每個帳號一組的隨機值（base64url），不直接使用 principalId。
+     * A random value (base64url) per account; `principalId` is not used directly.
      */
     webauthnUserHandle: string;
 }
@@ -45,13 +47,13 @@ export interface AuthPrincipalSettingPasskey {
     aaguid: string;
 
     /**
-     * 新舊值皆為 0 時不檢查（同步型 passkey 的計數器恆為 0）。
+     * Not checked when both the old and new values are 0 (the counter of a synced passkey is always 0).
      */
     counter: number;
     createdAt: Date;
 
     /**
-     * 憑證 ID（base64url）。
+     * Credential ID (base64url).
      */
     credentialId: string;
     deviceType: 'multiDevice' | 'singleDevice';
@@ -59,7 +61,7 @@ export interface AuthPrincipalSettingPasskey {
     name: string;
 
     /**
-     * 公鑰（base64url）。
+     * Public key (base64url).
      */
     publicKey: string;
     transports: string[];
@@ -67,7 +69,7 @@ export interface AuthPrincipalSettingPasskey {
 
 export interface AuthPrincipalSettingRecoveryCode {
     /**
-     * 救援碼的 SHA-256。
+     * SHA-256 of the recovery code.
      */
     hash: string;
     usedAt?: Date;
@@ -77,12 +79,12 @@ export interface AuthPrincipalSettingTotp {
     confirmedAt: Date;
 
     /**
-     * 上次通過驗證的時間步；同一步或更早的驗證碼一律拒絕。
+     * Time step of the last successful verification; codes from the same or an earlier step are always rejected.
      */
     lastUsedStep: number;
 
     /**
-     * 加密後的密鑰（見 `libs/auth/secret-encryption`）。
+     * Encrypted secret (see `libs/auth/secret-encryption`).
      */
     secret: string;
 }
@@ -149,7 +151,8 @@ schema.index(
     { unique: true },
 );
 
-// 只涵蓋有 passkey 的文件；否則沒有 passkey 的文件會以 null 互相衝突。
+// Covers only documents that have a passkey; otherwise documents without a passkey would conflict with each other on
+// null.
 schema.index(
     { 'passkeys.credentialId': 1 },
     {

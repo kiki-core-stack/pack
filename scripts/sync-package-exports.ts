@@ -14,7 +14,6 @@ interface TypesOnlyExportTarget {
     types: string;
 }
 
-// Constants/Variables
 const packageJsonPath = new Path(import.meta.dirname, '../package.json');
 const privatePathNames = new Set([
     '_internal',
@@ -25,7 +24,6 @@ const privatePathNames = new Set([
 
 const sourceDirectoryPath = new Path(import.meta.dirname, '../src');
 
-// Functions
 async function assertTypesOnlyModule(filePath: string) {
     const { outputText } = typescript.transpileModule(
         await sourceDirectoryPath.join(filePath).readFile('utf8'),
@@ -55,8 +53,7 @@ function createExportTarget(sourcePath: string, typesOnly: boolean): PackageExpo
 /**
  * Exposes every non-private source module through `./*`, with explicit entries for directory indexes.
  *
- * - Private modules (`_internal`, `_internals`, `internal`, `internals` path segments), declaration files,
- *   hidden paths and `index` aliases are blocked with `null`.
+ * - Modules under private path segments, declaration files, hidden paths and `index` aliases are blocked with `null`.
  * - Modules under a `types` path segment or named `types` are exported as types only.
  * - Explicit entries precede the wildcards and `./*` comes last, because TypeScript generates auto-import
  *   specifiers from the first matching key.

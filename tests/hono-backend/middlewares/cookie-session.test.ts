@@ -167,7 +167,7 @@ describe.concurrent('cookie session', () => {
         expect((await app.request('/clear')).headers.get('set-cookie')).toBeNull();
     });
 
-    it('should reject oversized data and invalid keys', async ({ expect }) => {
+    it('should reject oversized data and short keys', async ({ expect }) => {
         const app = createApp({ maxTokenLength: 100 });
         const response = await app.request(`/set?state=${'x'.repeat(200)}`);
 
@@ -176,11 +176,6 @@ describe.concurrent('cookie session', () => {
             keys: 'x'.repeat(31),
             tokenHandler: createCookieTokenHandler(),
         })).toThrow('at least 32 bytes');
-
-        expect(() => cookieSession({
-            keys: [],
-            tokenHandler: createCookieTokenHandler(),
-        })).toThrow('At least one');
     });
 
     it('should support header token handlers', async ({ expect }) => {

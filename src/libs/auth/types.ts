@@ -5,10 +5,11 @@ import type { AuthEventType } from '../../constants/auth';
 import type { AuthFactor } from '../../types/auth';
 
 /**
- * 交給 realm 寄給帳號的訊息：
+ * Messages the realm delivers to the account:
  *
- * - `verification`：高危操作驗證用的六位數驗證碼，由使用者輸入。
- * - `passwordReset`：未登入的重設密碼用的 token，放進前端重設密碼頁的連結（建議放在 fragment）。
+ * - `verification`: a six-digit code for high-risk operation verification, entered by the user.
+ * - `passwordReset`: a token for password reset while not logged in, placed in the link to the frontend reset password
+ *   page (preferably in the fragment).
  */
 export type AuthMessage =
   | {
@@ -27,14 +28,14 @@ export interface AuthPrincipal {
 }
 
 /**
- * 傳給 realm `onEvent` 的驗證事件。
+ * Auth event passed to the realm `onEvent`.
  */
 export interface AuthRealmEvent extends RecordAuthEventInput {
     realm: string;
 }
 
 /**
- * 發出請求的用戶端資訊；IP 取自後端的可信代理設定。
+ * Information about the requesting client; the IP comes from the backend's trusted proxy settings.
  */
 export interface AuthRequestInfo {
     ip?: string;
@@ -48,7 +49,7 @@ export interface AuthSession extends StoredAuthSession {
 
 export interface RecordAuthEventInput {
     /**
-     * 操作者；未提供時為帳號本人。
+     * The operator; defaults to the account owner when not provided.
      */
     actor?: {
         principalId: string;
@@ -63,11 +64,12 @@ export interface RecordAuthEventInput {
 }
 
 /**
- * 存在 Redis 的工作階段內容；除 lastActiveAt 與 idleTimeoutSeconds 外建立後不再變動。時間皆為毫秒時間戳。
+ * Session content stored in Redis; immutable after creation except `lastActiveAt` and `idleTimeoutSeconds`. All times
+ * are millisecond timestamps.
  */
 export interface StoredAuthSession {
     /**
-     * QR Code 登入時，核准者的工作階段 ID。
+     * Session ID of the approver during QR code login.
      */
     approvedBySessionId?: string;
     createdAt: number;
@@ -75,14 +77,15 @@ export interface StoredAuthSession {
     generation: number;
 
     /**
-     * 最後一次寫入時採用的閒置逾時；key 的存活時間以它計算，設定調高後仍須在這段時間內順延。
+     * The idle timeout used at the last write; the key's TTL is computed from it, so after the setting is raised the
+     * session must still be extended within this time.
      */
     idleTimeoutSeconds: number;
     ip?: string;
     lastActiveAt: number;
 
     /**
-     * 受限工作階段只能呼叫綁定因子的 API。
+     * A restricted session can only call APIs that bind factors.
      */
     restricted: boolean;
     secretHash: string;

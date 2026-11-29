@@ -19,22 +19,10 @@ export interface ZodCustomFile extends CustomFileSchema {
     getMinSizeMb: () => number | undefined;
     gif: () => ZodCustomFile;
     jpeg: () => ZodCustomFile;
-
-    /**
-     * Max size in bytes.
-     */
     maxSize: (bytes: number) => ZodCustomFile;
     maxSizeKb: (kb: number) => ZodCustomFile;
     maxSizeMb: (mb: number) => ZodCustomFile;
-
-    /**
-     * Allowed MIME types, matched against the type detected from the file content.
-     */
     mimeType: (...mimeTypes: Array<readonly string[] | string>) => ZodCustomFile;
-
-    /**
-     * Min size in bytes.
-     */
     minSize: (bytes: number) => ZodCustomFile;
     minSizeKb: (kb: number) => ZodCustomFile;
     minSizeMb: (mb: number) => ZodCustomFile;
@@ -52,7 +40,6 @@ const commonImageMimeTypes: readonly string[] = [
     'image/webp',
 ];
 
-// Functions
 function createCustomFile(options: CustomFileOptions): ZodCustomFile {
     const divide = (bytes: number | undefined, divisor: number) => bytes === undefined ? undefined : bytes / divisor;
     const withOptions = (newOptions: Partial<CustomFileOptions>) => createCustomFile({

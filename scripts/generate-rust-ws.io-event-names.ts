@@ -10,7 +10,7 @@ import {
     objectKeys,
 } from 'ts-extras';
 
-// @ts-expect-error Ignore this error.
+// @ts-expect-error Node's type stripping needs the `.ts` extension, which this tsconfig does not allow.
 import * as WsIoEventNames from '../src/constants/ws.io-event-names.ts';
 
 const eventNamesByValue = new Map<string, string>();

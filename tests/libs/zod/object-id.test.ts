@@ -7,10 +7,10 @@ import {
 import * as z from '../../../src/libs/zod';
 
 describe.concurrent('object id', () => {
-    it('should transform valid object id strings to ObjectId instances', ({ expect }) => {
+    it('should transform case-insensitive object id strings to ObjectId instances', ({ expect }) => {
         const objectId = new Types.ObjectId();
 
-        const result = z.objectId().safeParse(objectId.toHexString());
+        const result = z.objectId().safeParse(objectId.toHexString().toUpperCase());
 
         expect(result.success).toBe(true);
         expect(result.data).toBeInstanceOf(Types.ObjectId);
@@ -37,10 +37,10 @@ describe.concurrent('object id or empty string', () => {
         expect(result.data).toBe('');
     });
 
-    it('should transform valid object id strings to ObjectId instances', ({ expect }) => {
+    it('should transform case-insensitive object id strings to ObjectId instances', ({ expect }) => {
         const objectId = new Types.ObjectId();
 
-        const result = z.objectIdOrEmptyString().safeParse(objectId.toHexString());
+        const result = z.objectIdOrEmptyString().safeParse(objectId.toHexString().toUpperCase());
 
         expect(result.success).toBe(true);
         expect(result.data).toBeInstanceOf(Types.ObjectId);

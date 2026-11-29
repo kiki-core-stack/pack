@@ -27,7 +27,6 @@ export abstract class BaseSmsProvider<C extends SmsProviderCode> {
         });
     }
 
-    // Public methods
     close() {
         this.#axiosProxyAgents.httpAgent?.destroy();
         this.#axiosProxyAgents.httpsAgent?.destroy();
