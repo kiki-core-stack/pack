@@ -7,7 +7,6 @@ import type { RedisLikeStorage as RedisMsgpackStorage } from '@kikiutils/shared/
 import { redisClient } from '../../connections/redis';
 import * as redisScripts from '../../redis-scripts';
 
-// TODO: Bun RedisClient 提供 getdelBuffer 後改為直接呼叫並刪除 get-and-delete-hex.lua（https://github.com/oven-sh/bun/issues/19576）
 const getAndDeleteHex = createRedisScriptRunner<null | string>(redisClient, redisScripts.storage.getAndDeleteHex);
 
 export const redisMsgpackStorage: RedisMsgpackStorage = createRedisMsgpackStorage({
