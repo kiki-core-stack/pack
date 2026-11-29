@@ -16,9 +16,7 @@ export type SmartDataToBaseMongooseDocType<
 > = DataToBaseMongooseDocType<
     T,
     EffectiveObjectIdFields<T, ObjectIdFields>,
-    DateFields,
-    T extends { createdAt: string } ? true : false,
-    T extends { updatedAt: string } ? true : false
+    DateFields
 >;
 
 export interface TableRowData {

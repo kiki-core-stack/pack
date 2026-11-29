@@ -1,8 +1,8 @@
 import { buildMongooseModel } from '@kikiutils/mongoose/builders';
 import * as s from '@kikiutils/mongoose/schema-builders';
 import type {
+    BaseMongooseHydratedDocument,
     BaseMongoosePaginateModel,
-    MongooseHydratedDocument,
 } from '@kikiutils/mongoose/types';
 import { isPlainObject } from 'es-toolkit';
 import {
@@ -27,24 +27,24 @@ import type { FileData } from '../types/data/file';
  * the document that owns it.
  */
 export type File = SmartDataToBaseMongooseDocType<FileData>;
-export type FileDocument = MongooseHydratedDocument<File>;
+export type FileDocument = BaseMongooseHydratedDocument<File>;
 type FileModel = BaseMongoosePaginateModel<File>;
 type FileQuery = Query<FileDocument | FileDocument[] | null, File>;
 
 const schema = new Schema<File, FileModel>(
     {
-        extension: s.string().trim.nonRequired,
-        hash: s.string().trim.unique.required,
+        extension: s.string().trim().optional(),
+        hash: s.string().trim().unique().required(),
         image: {
             _id: false,
             required: false,
             type: {
-                height: s.int32().min(1).required,
-                width: s.int32().min(1).required,
+                height: s.int32().min(1).required(),
+                width: s.int32().min(1).required(),
             },
         },
-        mimeType: s.string().trim.required,
-        size: s.number().min(0).required,
+        mimeType: s.string().trim().required(),
+        size: s.number().min(0).required(),
     },
     {
         timestamps: {
@@ -107,7 +107,7 @@ for (const op of [
                 _id: 1,
             };
 
-            const files = allFileData.map((fileData) => (this.model as FileModel).hydrate(fileData, hydrateProjection));
+            const files = allFileData.map((fileData) => FileModel.hydrate(fileData, hydrateProjection));
             cacheHitQueries.add(this);
             // Replaces mongoose's internal `_find` / `_findOne` (untyped) so the query resolves from the cache.
             Object.assign(this, { [`_${op}`]: async () => op === 'find' ? files : files[0] });

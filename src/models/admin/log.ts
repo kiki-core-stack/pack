@@ -1,8 +1,8 @@
 import { buildMongooseModel } from '@kikiutils/mongoose/builders';
 import * as s from '@kikiutils/mongoose/schema-builders';
 import type {
+    BaseMongooseHydratedDocument,
     BaseMongoosePaginateModel,
-    MongooseHydratedDocument,
 } from '@kikiutils/mongoose/types';
 import { getEnumNumberValues } from '@kikiutils/shared/enum';
 import { Schema } from 'mongoose';
@@ -14,16 +14,16 @@ import type { SmartDataToBaseMongooseDocType } from '../../types/data';
 import type { AdminLogBaseData } from '../../types/data/admin';
 
 export type AdminLog = AdminLogMetadataVariant & SmartDataToBaseMongooseDocType<AdminLogBaseData, 'admin'>;
-export type AdminLogDocument = MongooseHydratedDocument<AdminLog>;
+export type AdminLogDocument = BaseMongooseHydratedDocument<AdminLog>;
 type AdminLogModel = BaseMongoosePaginateModel<AdminLog>;
 
 const schema = new Schema<AdminLog, AdminLogModel>(
     {
-        admin: mongooseRefSchemas.admin().required,
-        ip: s.string().trim.nonRequired,
-        metadata: s.mixed().nonRequired,
-        note: s.string().trim.nonRequired,
-        type: s.number().enum(getEnumNumberValues(AdminLogType)).required,
+        admin: mongooseRefSchemas.admin().required(),
+        ip: s.string().trim().optional(),
+        metadata: s.mixed().optional(),
+        note: s.string().trim().optional(),
+        type: s.number().enum(getEnumNumberValues(AdminLogType)).required(),
     },
     {
         timestamps: {

@@ -1,13 +1,13 @@
 import { buildMongooseModel } from '@kikiutils/mongoose/builders';
 import * as s from '@kikiutils/mongoose/schema-builders';
 import type {
+    BaseMongooseHydratedDocument,
     BaseMongoosePaginateModel,
-    MongooseHydratedDocument,
 } from '@kikiutils/mongoose/types';
 import type { Types } from 'mongoose';
 import { Schema } from 'mongoose';
 
-export type AuthPrincipalSettingDocument = MongooseHydratedDocument<AuthPrincipalSetting>;
+export type AuthPrincipalSettingDocument = BaseMongooseHydratedDocument<AuthPrincipalSetting>;
 type AuthPrincipalSettingModel = BaseMongoosePaginateModel<AuthPrincipalSetting>;
 
 export interface AuthPrincipalSetting {
@@ -94,51 +94,51 @@ const schema = new Schema<AuthPrincipalSetting, AuthPrincipalSettingModel>({
         type: [
             {
                 _id: false,
-                aaguid: s.string().required,
-                counter: s.number().min(0).required,
-                createdAt: s.date().required,
-                credentialId: s.string().required,
+                aaguid: s.string().required(),
+                counter: s.number().min(0).required(),
+                createdAt: s.date().required(),
+                credentialId: s.string().required(),
                 deviceType: s.string().enum([
                     'multiDevice',
                     'singleDevice',
-                ]).required,
-                lastUsedAt: s.date().nonRequired,
-                name: s.string().maxlength(64).trim.required,
-                publicKey: s.string().required,
+                ]).required(),
+                lastUsedAt: s.date().optional(),
+                name: s.string().maxlength(64).trim().required(),
+                publicKey: s.string().required(),
                 transports: {
                     default: () => [],
                     required: true,
-                    type: [s.string().required],
+                    type: [s.string().required()],
                 },
             },
         ],
     },
-    principalId: s.objectId().immutable.required,
-    realm: s.string().immutable.required,
+    principalId: s.objectId().immutable().required(),
+    realm: s.string().immutable().required(),
     recoveryCodes: {
         default: () => [],
         required: true,
         type: [
             {
                 _id: false,
-                hash: s.string().required,
-                usedAt: s.date().nonRequired,
+                hash: s.string().required(),
+                usedAt: s.date().optional(),
             },
         ],
     },
-    revision: s.number().default(0).required,
+    revision: s.number().default(0).required(),
     totp: {
         required: false,
         type: {
             _id: false,
-            confirmedAt: s.date().required,
-            lastUsedStep: s.number().required,
-            secret: s.string().required,
+            confirmedAt: s.date().required(),
+            lastUsedStep: s.number().required(),
+            secret: s.string().required(),
         },
     },
-    twoFactorEnabled: s.boolean().default(false).required,
-    twoFactorEnforced: s.boolean().default(false).required,
-    webauthnUserHandle: s.string().immutable.unique.required,
+    twoFactorEnabled: s.boolean().default(false).required(),
+    twoFactorEnforced: s.boolean().default(false).required(),
+    webauthnUserHandle: s.string().immutable().unique().required(),
 });
 
 schema.index(

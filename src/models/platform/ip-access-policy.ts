@@ -1,8 +1,8 @@
 import { buildMongooseModel } from '@kikiutils/mongoose/builders';
 import * as s from '@kikiutils/mongoose/schema-builders';
 import type {
+    BaseMongooseHydratedDocument,
     BaseMongoosePaginateModel,
-    MongooseHydratedDocument,
 } from '@kikiutils/mongoose/types';
 import { getEnumNumberValues } from '@kikiutils/shared/enum';
 import type { Types } from 'mongoose';
@@ -26,7 +26,7 @@ export type PlatformIpAccessPolicy = SmartDataToBaseMongooseDocType<
     >
 >;
 
-export type PlatformIpAccessPolicyDocument = MongooseHydratedDocument<PlatformIpAccessPolicy>;
+export type PlatformIpAccessPolicyDocument = BaseMongooseHydratedDocument<PlatformIpAccessPolicy>;
 type PlatformIpAccessPolicyModel = BaseMongoosePaginateModel<PlatformIpAccessPolicy>;
 
 // 可指定帳號的入口與其帳號 model；未列出的入口只能設定整個入口的規則。
@@ -37,16 +37,16 @@ const platformIpAccessPolicyScopeToPrincipalModelNameMap: Partial<Record<Platfor
 };
 
 const schema = new Schema<PlatformIpAccessPolicy, PlatformIpAccessPolicyModel>({
-    createdByAdmin: mongooseRefSchemas.admin().required,
-    editedByAdmin: mongooseRefSchemas.admin().nonRequired,
-    enabled: s.boolean().default(false).required,
+    createdByAdmin: mongooseRefSchemas.admin().required(),
+    editedByAdmin: mongooseRefSchemas.admin().optional(),
+    enabled: s.boolean().default(false).required(),
     ipEntries: {
         required: true,
-        type: [s.string().trim.required],
+        type: [s.string().trim().required()],
     },
-    mode: s.number().enum(getEnumNumberValues(PlatformIpAccessPolicyMode)).required,
-    name: s.string().maxlength(64).trim.required,
-    note: s.string().trim.nonRequired,
+    mode: s.number().enum(getEnumNumberValues(PlatformIpAccessPolicyMode)).required(),
+    name: s.string().maxlength(64).trim().required(),
+    note: s.string().trim().optional(),
     targets: {
         required: true,
         type: [
@@ -59,9 +59,9 @@ const schema = new Schema<PlatformIpAccessPolicy, PlatformIpAccessPolicyModel>({
                         if (!modelName) throw new Error(`IP access policy scope ${this.scope} has no principal model`);
                         return modelName;
                     },
-                    type: [s.objectId().required],
+                    type: [s.objectId().required()],
                 },
-                scope: s.number().enum(getEnumNumberValues(PlatformScope)).required,
+                scope: s.number().enum(getEnumNumberValues(PlatformScope)).required(),
             },
         ],
     },

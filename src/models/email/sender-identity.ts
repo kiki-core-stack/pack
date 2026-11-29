@@ -1,8 +1,8 @@
 import { buildMongooseModel } from '@kikiutils/mongoose/builders';
 import * as s from '@kikiutils/mongoose/schema-builders';
 import type {
+    BaseMongooseHydratedDocument,
     BaseMongoosePaginateModel,
-    MongooseHydratedDocument,
 } from '@kikiutils/mongoose/types';
 import { getEnumNumberValues } from '@kikiutils/shared/enum';
 import { Schema } from 'mongoose';
@@ -13,15 +13,15 @@ import type { SmartDataToBaseMongooseDocType } from '../../types/data';
 import type { EmailSenderIdentityData } from '../../types/data/email';
 
 export type EmailSenderIdentity = SmartDataToBaseMongooseDocType<EmailSenderIdentityData>;
-export type EmailSenderIdentityDocument = MongooseHydratedDocument<EmailSenderIdentity>;
+export type EmailSenderIdentityDocument = BaseMongooseHydratedDocument<EmailSenderIdentity>;
 type EmailSenderIdentityModel = BaseMongoosePaginateModel<EmailSenderIdentity>;
 
 const schema = new Schema<EmailSenderIdentity, EmailSenderIdentityModel>({
-    createdByAdmin: mongooseRefSchemas.admin().required,
-    editedByAdmin: mongooseRefSchemas.admin().nonRequired,
-    enabled: s.boolean().default(false).required,
-    from: s.string().trim.required,
-    key: s.number().enum(getEnumNumberValues(EmailSenderIdentityKey)).unique.required,
+    createdByAdmin: mongooseRefSchemas.admin().required(),
+    editedByAdmin: mongooseRefSchemas.admin().optional(),
+    enabled: s.boolean().default(false).required(),
+    from: s.string().trim().required(),
+    key: s.number().enum(getEnumNumberValues(EmailSenderIdentityKey)).unique().required(),
 });
 
 export const EmailSenderIdentityModel = buildMongooseModel<EmailSenderIdentity, EmailSenderIdentityModel>(

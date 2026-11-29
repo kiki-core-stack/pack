@@ -1,8 +1,8 @@
 import { buildMongooseModel } from '@kikiutils/mongoose/builders';
 import * as s from '@kikiutils/mongoose/schema-builders';
 import type {
+    BaseMongooseHydratedDocument,
     BaseMongoosePaginateModel,
-    MongooseHydratedDocument,
 } from '@kikiutils/mongoose/types';
 import { EnhancedDate } from '@kikiutils/shared/classes/enhanced-date';
 import { getEnumNumberValues } from '@kikiutils/shared/enum';
@@ -17,16 +17,16 @@ export type JobOutboxEvent =
   & JobOutboxEventPayloadVariant
   & SmartDataToBaseMongooseDocType<JobOutboxEventBaseData, never, 'nextPublishAt' | 'publishLeaseUntil'>;
 
-export type JobOutboxEventDocument = MongooseHydratedDocument<JobOutboxEvent>;
+export type JobOutboxEventDocument = BaseMongooseHydratedDocument<JobOutboxEvent>;
 type JobOutboxEventModel = BaseMongoosePaginateModel<JobOutboxEvent>;
 
 const schema = new Schema<JobOutboxEvent, JobOutboxEventModel>({
-    nextPublishAt: s.date().default(() => new EnhancedDate()).required,
-    payload: s.mixed().required,
-    publishAttemptCount: s.int32().default(0).min(0).required,
-    publishClaimId: s.string().trim.nonRequired,
-    publishLeaseUntil: s.date().nonRequired,
-    type: s.number().enum(getEnumNumberValues(JobType)).required,
+    nextPublishAt: s.date().default(() => new EnhancedDate()).required(),
+    payload: s.mixed().required(),
+    publishAttemptCount: s.int32().default(0).min(0).required(),
+    publishClaimId: s.string().trim().optional(),
+    publishLeaseUntil: s.date().optional(),
+    type: s.number().enum(getEnumNumberValues(JobType)).required(),
 });
 
 schema.index({
