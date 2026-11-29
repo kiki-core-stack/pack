@@ -5,8 +5,8 @@ export async function writeGeneratedFile(targetFilePath: PathLike, lines: readon
     const targetPath = new Path(targetFilePath);
     await targetPath.parent.mkdir({ recursive: true });
     await targetPath.writeFile([
-        '/* eslint-disable eslint-comments/no-unlimited-disable */',
-        '/* eslint-disable */',
+        '/* eslint-disable eslint-comments/no-unlimited-disable -- Generated file. */',
+        '/* eslint-disable -- Generated file. */',
         '',
         ...lines,
         '',
