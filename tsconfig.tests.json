@@ -1,8 +1,5 @@
 {
   "extends": "./tsconfig.base.json",
-  "compilerOptions": {
-    "isolatedDeclarations": false
-  },
   "include": [
     "./tests",
     "./src/redis-scripts/types.d.ts"

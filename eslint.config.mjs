@@ -10,6 +10,7 @@ export default antfu(
     createBaseConfigs(),
     {
         rules: {
+            'node/no-unpublished-import': 'error',
             'ts/explicit-function-return-type': 'off',
             'ts/prefer-literal-enum-member': 'off',
         },
