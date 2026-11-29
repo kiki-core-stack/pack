@@ -29,11 +29,9 @@ const schema = new Schema<EmailSendRecord, EmailSendRecordModel>({
 });
 
 schema.index({
-    /* eslint-disable perfectionist/sort-objects */
     status: 1,
     updatedAt: 1,
     _id: 1,
-    /* eslint-enable perfectionist/sort-objects */
 });
 
 export const EmailSendRecordModel = buildMongooseModel<EmailSendRecord, EmailSendRecordModel>(

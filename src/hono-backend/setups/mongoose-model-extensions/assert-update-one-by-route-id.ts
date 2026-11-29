@@ -14,7 +14,7 @@ import { throwApiError } from '../../libs/api/error';
 import { registerModelExtensions } from './_internals';
 
 declare module '@kikiutils/mongoose/types' {
-    // eslint-disable-next-line unused-imports/no-unused-vars
+    // eslint-disable-next-line unused-imports/no-unused-vars -- Declaration merging must repeat the original type parameters.
     interface BaseMongooseModelStatics<RawDocType, InstanceMethodsAndOverrides = object, QueryHelpers = object> {
         assertUpdateOneByRouteId: (
             ctx: Context,

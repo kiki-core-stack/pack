@@ -18,7 +18,10 @@ import {
     resetAuthTwoFactor,
     setAuthTwoFactorEnforced,
 } from '../../../../libs/auth/two-factor';
-import type { AuthOperationContext } from '../../../../libs/auth/types';
+import type {
+    AuthOperationContext,
+    AuthPrincipal,
+} from '../../../../libs/auth/types';
 import * as z from '../../../../libs/zod/backend';
 import * as apiErrors from '../../../api-errors';
 import type { HonoAuthOptions } from '../../../types/auth';
@@ -62,8 +65,8 @@ const { createHandlers } = createFactory();
  * permission are checked by the backend's own middlewares before these handlers run. The target may be the
  * actor's own account: revoking all sessions then logs the actor out too.
  */
-export function createAuthManagementRoutes(
-    realm: AuthRealm<any>,
+export function createAuthManagementRoutes<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     options: HonoAuthOptions,
     managementOptions: AuthManagementRoutesOptions,
 ) {

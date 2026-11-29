@@ -159,6 +159,7 @@ export interface AuthRealmOptions<P extends AuthPrincipal = AuthPrincipal> {
 }
 
 // Constants/Variables
+// eslint-disable-next-line ts/no-explicit-any -- AuthRealm is invariant in its principal type; the registry holds realms of different principal types.
 const authRealms = new Map<string, AuthRealm<any>>();
 
 // Functions

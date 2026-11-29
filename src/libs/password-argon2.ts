@@ -33,7 +33,7 @@ let missingPasswordHash: Promise<string> | undefined;
 
 // Functions
 async function getMissingPasswordHash() {
-    missingPasswordHash ??= hashPasswordWithArgon2('missing-password').catch((error) => {
+    missingPasswordHash ??= hashPasswordWithArgon2('missing-password').catch((error: unknown) => {
         missingPasswordHash = undefined;
         throw error;
     });

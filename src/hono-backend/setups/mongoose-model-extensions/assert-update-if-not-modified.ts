@@ -3,7 +3,6 @@ import type {
     Model,
     mongo,
     MongooseUpdateQueryOptions,
-    Schema,
     UpdateQuery,
 } from 'mongoose';
 
@@ -13,7 +12,7 @@ import { throwApiError } from '../../libs/api/error';
 import { registerModelExtensions } from './_internals';
 
 declare module 'mongoose' {
-    // eslint-disable-next-line unused-imports/no-unused-vars
+    // eslint-disable-next-line unused-imports/no-unused-vars -- Declaration merging must repeat the original type parameters.
     interface Document<T, TQueryHelpers, DocType, TVirtuals, TSchemaOptions> {
         /**
          * Updates the document only if it is unchanged since the client read it, i.e. its `updatedAt` still equals
@@ -30,7 +29,7 @@ declare module 'mongoose' {
     }
 }
 
-registerModelExtensions.push((schema: Schema) => {
+registerModelExtensions.push((schema) => {
     schema.method(
         'assertUpdateIfNotModified',
         async function (

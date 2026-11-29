@@ -60,7 +60,7 @@ export async function tryWithRedisLock<T>(
             value,
         };
     } finally {
-        await releaseRedisLockIfOwned([key], [token]).catch((error) => {
+        await releaseRedisLockIfOwned([key], [token]).catch((error: unknown) => {
             logger.error(
                 'Failed to release Redis lock',
                 {

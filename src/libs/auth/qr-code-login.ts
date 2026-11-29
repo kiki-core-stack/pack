@@ -55,7 +55,7 @@ interface QrCodeLoginRequest {
 const qrCodeLoginTtlSeconds = 120;
 
 // Functions
-async function assertQrCodeLoginEnabled(realm: AuthRealm<any>) {
+async function assertQrCodeLoginEnabled<P extends AuthPrincipal>(realm: AuthRealm<P>) {
     if (!(await realm.getConfig()).qrCodeLoginEnabled) throw new AuthError('qrCodeLoginDisabled');
 }
 
@@ -63,7 +63,7 @@ async function assertQrCodeLoginEnabled(realm: AuthRealm<any>) {
  * 未登入裝置建立 QR Code 登入請求。`qrToken` 放進 QR 的網址；`pollSecret` 只留在該裝置，
  * 只拿到 `qrToken`（例如拍到螢幕）無法取得工作階段。
  */
-export async function createAuthQrCodeLogin(realm: AuthRealm<any>, request: AuthRequestInfo) {
+export async function createAuthQrCodeLogin<P extends AuthPrincipal>(realm: AuthRealm<P>, request: AuthRequestInfo) {
     await assertQrCodeLoginEnabled(realm);
     await consumeAuthAttempt(realm.name, 'unauthenticatedChallengeByIp', request.ip ?? '');
     const pollSecret = generateRandomToken();
@@ -90,8 +90,8 @@ export async function createAuthQrCodeLogin(realm: AuthRealm<any>, request: Auth
 /**
  * 已登入裝置核准或拒絕 QR Code 登入。以「不存在才寫入」保證只有第一個決定生效；受限工作階段不可核准。
  */
-export async function decideAuthQrCodeLogin(
-    realm: AuthRealm<any>,
+export async function decideAuthQrCodeLogin<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     session: AuthSession,
     qrToken: string,
     approved: boolean,
@@ -128,7 +128,7 @@ export async function decideAuthQrCodeLogin(
 /**
  * 已登入裝置掃描後查詢請求方的資訊，供確認畫面顯示。
  */
-export async function getAuthQrCodeLoginInfo(realm: AuthRealm<any>, qrToken: string) {
+export async function getAuthQrCodeLoginInfo<P extends AuthPrincipal>(realm: AuthRealm<P>, qrToken: string) {
     await assertQrCodeLoginEnabled(realm);
     const request = await getQrCodeLoginRequest(realm, qrToken);
     return {
@@ -138,7 +138,7 @@ export async function getAuthQrCodeLoginInfo(realm: AuthRealm<any>, qrToken: str
     };
 }
 
-async function getQrCodeLoginRequest(realm: AuthRealm<any>, qrToken: string) {
+async function getQrCodeLoginRequest<P extends AuthPrincipal>(realm: AuthRealm<P>, qrToken: string) {
     const rawRequest = await redisClient.get(toRequestKey(realm, qrToken));
     if (rawRequest === null) throw new AuthError('qrCodeLoginExpired');
     return JSON.parse(rawRequest) as QrCodeLoginRequest;
@@ -212,10 +212,10 @@ export async function pollAuthQrCodeLogin<P extends AuthPrincipal>(
     };
 }
 
-function toDecisionKey(realm: AuthRealm<any>, qrToken: string) {
+function toDecisionKey<P extends AuthPrincipal>(realm: AuthRealm<P>, qrToken: string) {
     return authRedisKey(realm.name, 'qr-code-login-decision', sha256Hex(qrToken));
 }
 
-function toRequestKey(realm: AuthRealm<any>, qrToken: string) {
+function toRequestKey<P extends AuthPrincipal>(realm: AuthRealm<P>, qrToken: string) {
     return authRedisKey(realm.name, 'qr-code-login', sha256Hex(qrToken));
 }

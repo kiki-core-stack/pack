@@ -31,10 +31,7 @@ describe.concurrent('strict iso date string', () => {
         '2026-02-29T00:00:00.000Z',
         '2026-05-15T05:00:00Z',
         '2026-05-15T13:00:00.000+08:00',
-    ])(
-        'should reject non-canonical or normalized dates: %s',
-        (value, { expect }) => expect(z.strictIsoDateString().safeParse(value).success).toBe(false),
-    );
+    ])('should reject non-canonical or normalized dates: %s', (value, { expect }) => expect(z.strictIsoDateString().safeParse(value).success).toBe(false));
 
     it('should reject impossible date strings', ({ expect }) => {
         const result = z.strictIsoDateString().safeParse('not-a-date');

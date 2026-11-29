@@ -30,11 +30,9 @@ const schema = new Schema<JobOutboxEvent, JobOutboxEventModel>({
 });
 
 schema.index({
-    /* eslint-disable perfectionist/sort-objects */
     nextPublishAt: 1,
     publishLeaseUntil: 1,
     _id: 1,
-    /* eslint-enable perfectionist/sort-objects */
 });
 
 export const JobOutboxEventModel = buildMongooseModel<JobOutboxEvent, JobOutboxEventModel>(

@@ -13,7 +13,7 @@ import { EmailSmtpProvider } from './smtp';
 export type LeanedEmailProvider = GetLeanResultType<EmailProvider, EmailProviderDocument, 'findOne'>;
 
 // Constants/Variables
-const instances = new Map<string, BaseEmailProvider<any>>();
+const instances = new Map<string, BaseEmailProvider<EmailProviderCode>>();
 const providerCodeToInstanceClassMap = { [EmailProviderCode.Smtp]: EmailSmtpProvider } as const;
 
 // Functions
@@ -23,7 +23,7 @@ export async function closeEmailProviderInstances() {
     }));
 
     instances.clear();
-    const errors = results.filter((result) => result.status === 'rejected').map((result) => result.reason);
+    const errors = results.filter((result) => result.status === 'rejected').map((result): unknown => result.reason);
     if (errors.length) throw new AggregateError(errors, 'Email provider cleanup failed');
 }
 

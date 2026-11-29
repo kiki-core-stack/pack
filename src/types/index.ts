@@ -26,7 +26,7 @@ export type ManagementType = 'admin';
 export type ZodSchemaMapInput<M extends Record<keyof M, z.ZodType>> = { [K in keyof M]: z.input<M[K]> };
 export type ZodSchemaMapOutput<M extends Record<keyof M, z.ZodType>> = { [K in keyof M]: z.output<M[K]> };
 export type ZodValidatorType<
-    Output = any,
+    Output,
     O extends Exclude<keyof Output, ZodValidatorTypeExcludeField> = never,
     Exclude_idField extends boolean = true,
 > = z.ZodType<

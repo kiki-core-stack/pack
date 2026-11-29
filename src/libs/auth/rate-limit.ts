@@ -7,7 +7,10 @@ import { authRedisKey } from './_internals/redis';
 import { AuthError } from './error';
 import { recordAuthEvent } from './event';
 import type { AuthRealm } from './realm';
-import type { AuthRequestInfo } from './types';
+import type {
+    AuthPrincipal,
+    AuthRequestInfo,
+} from './types';
 
 type AuthAttemptKind = keyof typeof authRateLimits;
 
@@ -101,8 +104,8 @@ export async function consumeAuthAttempt(realmName: string, kind: AuthAttemptKin
 /**
  * 以帳號為維度的 `consumeAuthAttempt`；第一次超過門檻時寫入一筆 `RateLimited` 事件。
  */
-export async function consumeAuthPrincipalAttempt(
-    realm: AuthRealm<any>,
+export async function consumeAuthPrincipalAttempt<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     kind: AuthAttemptKind,
     principalId: string,
     factor: AuthFactor,
@@ -120,8 +123,8 @@ export async function consumeAuthPrincipalAttempt(
 /**
  * 執行會計數的驗證 `verify`；它第一次超過門檻時寫入一筆 `RateLimited` 事件。
  */
-export async function recordAuthRateLimitAround<T>(
-    realm: AuthRealm<any>,
+export async function recordAuthRateLimitAround<T, P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     principalId: string,
     factor: AuthFactor,
     request: AuthRequestInfo | undefined,

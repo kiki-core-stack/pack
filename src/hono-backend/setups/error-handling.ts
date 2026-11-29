@@ -87,7 +87,7 @@ export function setupHonoAppErrorHandling(
 }
 
 function toApiError(error: unknown, locale: Locale): ApiError {
-    if (error instanceof ApiError) return error;
+    if (error instanceof ApiError) return error as ApiError;
     if (error instanceof AuthError) {
         return new ApiError(
             authErrorCodeToApiErrorMap[error.code],

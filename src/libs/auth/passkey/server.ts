@@ -57,8 +57,8 @@ export const maxAuthPasskeysPerPrincipal = 10;
  * 產生 passkey 驗證的選項。登入時不綁定帳號，由用戶端選擇 discoverable credential；
  * 其餘用途綁定帳號，只允許該帳號已綁定的憑證。
  */
-export async function createAuthPasskeyAuthenticationOptions(
-    realm: AuthRealm<any>,
+export async function createAuthPasskeyAuthenticationOptions<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     purpose: Exclude<AuthPasskeyChallengePurpose, 'registration'>,
     setting?: AuthPrincipalSetting,
 ) {
@@ -135,8 +135,8 @@ export async function createAuthPasskeyRegistrationOptions<P extends AuthPrincip
 /**
  * 以用戶端回傳的 user handle 找出帳號設定。回傳值尚未經過驗證，只用於在驗證前取得帳號（例如讀取世代計數）。
  */
-export async function findAuthPrincipalSettingByPasskeyResponse(
-    realm: AuthRealm<any>,
+export async function findAuthPrincipalSettingByPasskeyResponse<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     response: AuthenticationResponseJSON,
 ) {
     const userHandle = response.response.userHandle;
@@ -149,7 +149,7 @@ export async function findAuthPrincipalSettingByPasskeyResponse(
         .lean<AuthPrincipalSetting>() ?? undefined;
 }
 
-function getRealmWebauthn(realm: AuthRealm<any>) {
+function getRealmWebauthn<P extends AuthPrincipal>(realm: AuthRealm<P>) {
     if (!realm.webauthn) throw new AuthError('passkeyUnsupported');
     return realm.webauthn;
 }
@@ -157,8 +157,8 @@ function getRealmWebauthn(realm: AuthRealm<any>) {
 /**
  * 驗證 passkey 並回傳所使用的憑證。挑戰讀取即刪除，失敗也不可重用。
  */
-export async function verifyAuthPasskeyAuthentication(
-    realm: AuthRealm<any>,
+export async function verifyAuthPasskeyAuthentication<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     purpose: Exclude<AuthPasskeyChallengePurpose, 'registration'>,
     setting: AuthPrincipalSetting,
     challengeId: string,
@@ -226,8 +226,8 @@ export async function verifyAuthPasskeyAuthentication(
 /**
  * 驗證 passkey 的註冊並回傳要綁定的 passkey；寫入帳號設定由呼叫端負責。
  */
-export async function verifyAuthPasskeyRegistration(
-    realm: AuthRealm<any>,
+export async function verifyAuthPasskeyRegistration<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     principalId: string,
     sessionId: string,
     challengeId: string,

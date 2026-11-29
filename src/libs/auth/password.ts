@@ -155,7 +155,7 @@ export function isAuthCurrentPasswordRequired<P extends AuthPrincipal>(realm: Au
  * 不比對目前密碼直接寫入新密碼，前後各踢除全部工作階段。寫入仍以「載入時的密碼」為條件，
  * 期間密碼被其他請求變更時以最新的帳號重試。
  */
-async function overwriteAuthPassword(realm: AuthRealm<any>, principalId: string, password: string) {
+async function overwriteAuthPassword<P extends AuthPrincipal>(realm: AuthRealm<P>, principalId: string, password: string) {
     await revokeAllAuthSessionsAround(
         realm,
         principalId,
@@ -202,7 +202,7 @@ export async function requestAuthPasswordReset<P extends AuthPrincipal>(
                 ),
             },
         );
-    })().catch((error) => {
+    })().catch((error: unknown) => {
         // 寄送次數超過門檻是預期內的結果。
         if (error instanceof AuthRateLimitError) return;
         logger.error(
@@ -218,8 +218,8 @@ export async function requestAuthPasswordReset<P extends AuthPrincipal>(
 /**
  * 重設帳號的密碼（不比對目前密碼）並踢除全部工作階段，例如未登入的重設密碼；`context` 記錄操作者與請求。
  */
-export async function resetAuthPassword(
-    realm: AuthRealm<any>,
+export async function resetAuthPassword<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     principalId: string,
     newPassword: string,
     context: AuthOperationContext,

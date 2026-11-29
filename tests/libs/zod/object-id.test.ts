@@ -44,7 +44,7 @@ describe.concurrent('object id or empty string', () => {
 
         expect(result.success).toBe(true);
         expect(result.data).toBeInstanceOf(Types.ObjectId);
-        if (result.data instanceof Types.ObjectId) expect(result.data.toHexString()).toBe(objectId.toHexString());
+        expect(result.data?.toString()).toBe(objectId.toHexString());
     });
 
     it('should reject invalid non-empty strings', ({ expect }) => {

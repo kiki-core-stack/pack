@@ -4,12 +4,13 @@ import { AuthError } from './error';
 import type { AuthRealm } from './realm';
 import { authenticateAuthSession } from './session';
 import type {
+    AuthPrincipal,
     AuthRequestInfo,
     AuthSession,
 } from './types';
 
 // Functions
-export async function assertAuthIpAccess(realm: AuthRealm<any>, request: AuthRequestInfo, principalId?: string) {
+export async function assertAuthIpAccess<P extends AuthPrincipal>(realm: AuthRealm<P>, request: AuthRequestInfo, principalId?: string) {
     const result = await checkPlatformIpAccessPolicy(request.ip, realm.scope, principalId);
     if (!result.allowed) throw new AuthError('forbidden');
 }
@@ -20,8 +21,8 @@ export async function assertAuthIpAccess(realm: AuthRealm<any>, request: AuthReq
  *
  * 不順延工作階段：連線存活不算活動，閒置逾時只看 HTTP 請求。`Origin` 檢查由接受連線的服務在握手時自行處理。
  */
-export async function authenticateAuthConnection(
-    realm: AuthRealm<any>,
+export async function authenticateAuthConnection<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     token: string,
     request: AuthRequestInfo,
 ): Promise<AuthSession | undefined> {

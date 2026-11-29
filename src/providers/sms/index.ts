@@ -14,7 +14,7 @@ import { SmsTwSmsProvider } from './tw-sms';
 export type LeanedSmsProvider = GetLeanResultType<SmsProvider, SmsProviderDocument, 'findOne'>;
 
 // Constants/Variables
-const instances = new Map<string, BaseSmsProvider<any>>();
+const instances = new Map<string, BaseSmsProvider<SmsProviderCode>>();
 const providerCodeToInstanceClassMap = {
     [SmsProviderCode.Mitake]: SmsMitakeProvider,
     [SmsProviderCode.TwSms]: SmsTwSmsProvider,
@@ -27,7 +27,7 @@ export async function closeSmsProviderInstances() {
     );
 
     instances.clear();
-    const errors = results.filter((result) => result.status === 'rejected').map((result) => result.reason);
+    const errors = results.filter((result) => result.status === 'rejected').map((result): unknown => result.reason);
     if (errors.length) throw new AggregateError(errors, 'Sms provider cleanup failed');
 }
 

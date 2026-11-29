@@ -45,7 +45,7 @@ const allowedUpdateOperators = new Set([
  *
  * `verify<Field>` 在欄位未被查詢時拋錯；比對成功且雜湊參數過時時，會以新參數重新雜湊並寫回（失敗只記錄錯誤）。
  */
-export function registerMongooseSchemaArgon2HashFieldHandlers(schema: Schema<any, any>, fields: string[]) {
+export function registerMongooseSchemaArgon2HashFieldHandlers<DocType, M>(schema: Schema<DocType, M>, fields: string[]) {
     // Functions
     function hasAnyField(value: unknown) {
         return isPlainObject(value) && fields.some((field) => objectHasOwn(value, field));
@@ -68,7 +68,7 @@ export function registerMongooseSchemaArgon2HashFieldHandlers(schema: Schema<any
         'save',
         async function () {
             for (const field of fields) {
-                const value = this.get(field);
+                const value: unknown = this.get(field);
                 if (this.isModified(field) && value !== undefined) this.set(field, await hashFieldValue(field, value));
             }
         },
@@ -106,7 +106,7 @@ export function registerMongooseSchemaArgon2HashFieldHandlers(schema: Schema<any
                 if (!key.startsWith('$') || allowedUpdateOperators.has(key)) continue;
                 // $rename 的目標欄位在值而不是 key。
                 const writesField = key === '$rename'
-                    ? isPlainObject(value) && objectValues(value).some((target) => fields.includes(target))
+                    ? isPlainObject(value) && objectValues(value).some((target) => typeof target === 'string' && fields.includes(target))
                     : hasAnyField(value);
 
                 if (writesField) throw new Error(`Update operator ${key} cannot write Argon2 hash fields: ${fields.join(', ')}`);
@@ -153,7 +153,7 @@ export function registerMongooseSchemaArgon2HashFieldHandlers(schema: Schema<any
         schema.method(
             `verify${upperFirst(field)}`,
             async function (this: Document, input: string) {
-                const hashed = this.get(field);
+                const hashed: unknown = this.get(field);
                 if (typeof hashed !== 'string') throw new TypeError(`Argon2 hash field ${field} is not selected`);
                 if (!await verifyPasswordWithArgon2(hashed, input)) return false;
                 if (isArgon2PasswordHashOutdated(hashed)) {
@@ -165,7 +165,7 @@ export function registerMongooseSchemaArgon2HashFieldHandlers(schema: Schema<any
                             [field]: hashed,
                         },
                         { $set: { [field]: input } },
-                    ).catch((error) => {
+                    ).catch((error: unknown) => {
                         logger.error(
                             'Failed to rehash outdated Argon2 hash field',
                             {

@@ -9,7 +9,10 @@ import type { AuthLoginOutcome } from '../../../../libs/auth/login';
 import type { AuthRealm } from '../../../../libs/auth/realm';
 import { revokeAuthSession } from '../../../../libs/auth/session';
 import type { CreatedAuthSession } from '../../../../libs/auth/session';
-import type { AuthRequestInfo } from '../../../../libs/auth/types';
+import type {
+    AuthPrincipal,
+    AuthRequestInfo,
+} from '../../../../libs/auth/types';
 import type { AuthLoginResultData } from '../../../../types/data/auth';
 import type { HonoAuthOptions } from '../../../types/auth';
 import { createApiSuccessResponseData } from '../../api';
@@ -20,9 +23,9 @@ import { createApiSuccessResponseData } from '../../api';
  * Applies the outcome of a login to the response and returns what the client is told: a completed login sets the
  * session cookie, and one waiting for its second factor only hands out the challenge.
  */
-export async function applyAuthLoginOutcome(
+export async function applyAuthLoginOutcome<P extends AuthPrincipal>(
     ctx: Context,
-    realm: AuthRealm<any>,
+    realm: AuthRealm<P>,
     outcome: AuthLoginOutcome,
 ): Promise<AuthLoginResultData> {
     if (outcome.state === 'secondFactorRequired') {
@@ -45,7 +48,7 @@ export function createApiSuccessResponse<D extends object | undefined = undefine
     return ctx.json(createApiSuccessResponseData(data));
 }
 
-export function deleteAuthSessionCookie(ctx: Context, realm: AuthRealm<any>) {
+export function deleteAuthSessionCookie<P extends AuthPrincipal>(ctx: Context, realm: AuthRealm<P>) {
     deleteCookie(
         ctx,
         realm.cookieName,
@@ -63,14 +66,14 @@ export function getAuthRequestInfo(ctx: Context, options: HonoAuthOptions): Auth
     };
 }
 
-export function getAuthSessionToken(ctx: Context, realm: AuthRealm<any>) {
+export function getAuthSessionToken<P extends AuthPrincipal>(ctx: Context, realm: AuthRealm<P>) {
     return getCookie(ctx, realm.cookieName);
 }
 
 /**
  * Sets the session issued by a login; logging in while already holding a valid session revokes that one.
  */
-export async function replaceAuthSessionCookie(ctx: Context, realm: AuthRealm<any>, created: CreatedAuthSession) {
+export async function replaceAuthSessionCookie<P extends AuthPrincipal>(ctx: Context, realm: AuthRealm<P>, created: CreatedAuthSession) {
     if (ctx.authSession) await revokeAuthSession(realm, ctx.authSession.principalId, ctx.authSession.id);
     setAuthSessionCookie(ctx, realm, created);
 }
@@ -79,7 +82,7 @@ export async function replaceAuthSessionCookie(ctx: Context, realm: AuthRealm<an
  * Sets the session cookie: `__Host-` prefixed, HttpOnly, Secure, without `Domain`, living as long as the session's
  * absolute timeout.
  */
-export function setAuthSessionCookie(ctx: Context, realm: AuthRealm<any>, created: CreatedAuthSession) {
+export function setAuthSessionCookie<P extends AuthPrincipal>(ctx: Context, realm: AuthRealm<P>, created: CreatedAuthSession) {
     setCookie(
         ctx,
         realm.cookieName,

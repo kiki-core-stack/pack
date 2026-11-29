@@ -17,8 +17,7 @@ export abstract class BaseSmsProvider<C extends SmsProviderCode> {
     protected readonly config: SmsProviderConfigByCode[C];
 
     constructor(provider: LeanedSmsProvider) {
-        // Keep the assertion; provider configs are only assignable while every code shares one shape.
-        // eslint-disable-next-line ts/no-unnecessary-type-assertion
+        // eslint-disable-next-line ts/no-unnecessary-type-assertion -- Provider configs are only assignable while every code shares one shape.
         this.config = cloneDeep(provider.config) as SmsProviderConfigByCode[C];
         this.#axiosProxyAgents = createAxiosProxyAgentOptions(provider.apiProxyUrl);
         this.axiosInstance = axios.create({

@@ -143,10 +143,8 @@ const schema = new Schema<AuthPrincipalSetting, AuthPrincipalSettingModel>({
 
 schema.index(
     {
-        /* eslint-disable perfectionist/sort-objects */
         realm: 1,
         principalId: 1,
-        /* eslint-enable perfectionist/sort-objects */
     },
     { unique: true },
 );

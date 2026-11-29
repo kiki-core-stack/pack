@@ -11,6 +11,11 @@ import { SmsProviderError } from './error';
 
 import type { LeanedSmsProvider } from './';
 
+interface SendSmsResponseData {
+    code?: string;
+    msgid?: number | string;
+}
+
 // Constants/Variables
 const apiErrorResponseCodeToMessageMap: ReadonlyRecord<string, string> = {
     '00001': '狀態尚未回復',
@@ -73,10 +78,10 @@ export class SmsTwSmsProvider extends BaseSmsProvider<SmsProviderCode.TwSms> {
     override async sendSms(smsSendRecord: SmsSendRecord, signal?: AbortSignal) {
         if (signal?.aborted) throw new SmsProviderError('Delivery cancelled before SMS call', 'not-accepted', true);
 
-        let response: AxiosResponse | undefined;
+        let response: AxiosResponse<SendSmsResponseData | undefined> | undefined;
         let responseError: unknown;
         try {
-            response = await this.axiosInstance.post(
+            response = await this.axiosInstance.post<SendSmsResponseData | undefined>(
                 '/json/sms_send.php',
                 {},
                 {
@@ -90,7 +95,7 @@ export class SmsTwSmsProvider extends BaseSmsProvider<SmsProviderCode.TwSms> {
                 },
             );
         } catch (error) {
-            if (!isAxiosError(error) || !error.response) throw this.#deliveryFailure(error);
+            if (!isAxiosError<SendSmsResponseData | undefined>(error) || !error.response) throw this.#deliveryFailure(error);
             else {
                 response = error.response;
                 responseError = error;

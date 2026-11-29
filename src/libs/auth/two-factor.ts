@@ -73,8 +73,8 @@ interface TotpSetupChallenge {
 /**
  * 確認 TOTP 綁定：輸入一次驗證碼後才寫入帳號設定，並記錄該時間步。第一次綁定第二因子時回傳新產生的救援碼。
  */
-export async function confirmAuthTotpSetup(
-    realm: AuthRealm<any>,
+export async function confirmAuthTotpSetup<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     session: AuthSession,
     challengeId: string,
     code: string,
@@ -129,8 +129,8 @@ export async function confirmAuthTotpSetup(
     return { recoveryCodes };
 }
 
-export async function getAuthSecurityOverview(
-    realm: AuthRealm<any>,
+export async function getAuthSecurityOverview<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     principalId: string,
     options: { forSelf?: boolean } = {},
 ): Promise<AuthSecurityOverviewData> {
@@ -172,8 +172,8 @@ export async function getAuthSecurityOverview(
 /**
  * 重新產生救援碼，舊的全部作廢；回傳明文（只顯示一次）。
  */
-export async function regenerateAuthRecoveryCodes(
-    realm: AuthRealm<any>,
+export async function regenerateAuthRecoveryCodes<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     principalId: string,
     context: AuthOperationContext,
     options?: AuthPrincipalSettingMutationOptions,
@@ -207,8 +207,8 @@ export async function regenerateAuthRecoveryCodes(
 /**
  * 綁定 passkey。第一次綁定第二因子時回傳新產生的救援碼。
  */
-export async function registerAuthPasskey(
-    realm: AuthRealm<any>,
+export async function registerAuthPasskey<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     session: AuthSession,
     challengeId: string,
     response: RegistrationResponseJSON,
@@ -250,8 +250,8 @@ export async function registerAuthPasskey(
     return { recoveryCodes };
 }
 
-export async function removeAuthPasskey(
-    realm: AuthRealm<any>,
+export async function removeAuthPasskey<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     principalId: string,
     credentialId: string,
     context: AuthOperationContext,
@@ -283,8 +283,8 @@ export async function removeAuthPasskey(
     return true;
 }
 
-export async function removeAuthTotp(
-    realm: AuthRealm<any>,
+export async function removeAuthTotp<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     principalId: string,
     context: AuthOperationContext,
     options?: AuthPrincipalSettingMutationOptions,
@@ -318,8 +318,8 @@ export async function removeAuthTotp(
  * 移除第二因子，回傳被移除的因子；不存在時回傳 undefined。仍被強制使用雙重驗證的帳號不可移除最後一個第二因子；
  * 其餘帳號移除最後一個時，自動關閉雙重驗證並作廢救援碼。
  */
-async function removeSecondFactor<Factor>(
-    realm: AuthRealm<any>,
+async function removeSecondFactor<Factor, P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     principalId: string,
     findFactor: (setting: AuthPrincipalSetting) => Factor | undefined,
     toSettingAfterRemoval: (setting: AuthPrincipalSetting) => AuthPrincipalSetting,
@@ -358,8 +358,8 @@ async function removeSecondFactor<Factor>(
 /**
  * 重新命名 passkey。名稱不影響「有哪些因子」的判斷，所以直接原子更新，不經過 `mutateAuthPrincipalSetting`。
  */
-export async function renameAuthPasskey(
-    realm: AuthRealm<any>,
+export async function renameAuthPasskey<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     principalId: string,
     credentialId: string,
     name: string,
@@ -380,7 +380,7 @@ export async function renameAuthPasskey(
  * 重設帳號的雙重驗證：清除 TOTP、passkey、救援碼並踢除全部工作階段，用於裝置遺失。
  * 帳號仍屬強制範圍時，下次登入會進入受限工作階段重新綁定。
  */
-export async function resetAuthTwoFactor(realm: AuthRealm<any>, principalId: string, context: AuthOperationContext) {
+export async function resetAuthTwoFactor<P extends AuthPrincipal>(realm: AuthRealm<P>, principalId: string, context: AuthOperationContext) {
     await revokeAllAuthSessionsAround(
         realm,
         principalId,
@@ -411,8 +411,8 @@ export async function resetAuthTwoFactor(realm: AuthRealm<any>, principalId: str
     );
 }
 
-export async function setAuthTwoFactorEnabled(
-    realm: AuthRealm<any>,
+export async function setAuthTwoFactorEnabled<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     principalId: string,
     enabled: boolean,
     context: AuthOperationContext,
@@ -448,8 +448,8 @@ export async function setAuthTwoFactorEnabled(
 /**
  * 由有管理權限者設定或取消「此帳號強制使用雙重驗證」。
  */
-export async function setAuthTwoFactorEnforced(
-    realm: AuthRealm<any>,
+export async function setAuthTwoFactorEnforced<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     principalId: string,
     enforced: boolean,
     context: AuthOperationContext,
@@ -522,8 +522,8 @@ export async function startAuthTotpSetup<P extends AuthPrincipal>(
  * 一旦已綁定（例如本人在另一個受限工作階段完成設定），其餘受限工作階段即不可再綁定，拋出 `sessionInvalid`。
  * 這個判斷與寫入經過 `mutateAuthPrincipalSetting`，並行綁定也只有一個能成功。
  */
-function toSecondFactorAdditionMutation(
-    realm: AuthRealm<any>,
+function toSecondFactorAdditionMutation<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     setting: AuthPrincipalSetting,
     update: UpdateQuery<AuthPrincipalSetting>,
     twoFactorRequired: boolean,

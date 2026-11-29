@@ -109,8 +109,8 @@ export async function completeAuthSecondFactorLogin<P extends AuthPrincipal>(
  * 登入的第一步通過之後：不需要雙重驗證時直接發出工作階段；需要時，已綁定第二因子則回傳 `secondFactor` 挑戰，
  * 尚未綁定則只發受限工作階段，綁定完成後才換發正常工作階段。
  */
-async function continueAuthLogin(
-    realm: AuthRealm<any>,
+async function continueAuthLogin<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     principalId: string,
     generation: number,
     firstFactor: AuthFirstFactor,
@@ -144,14 +144,14 @@ async function continueAuthLogin(
 /**
  * 讀取登入第二步的挑戰所綁定的帳號，例如產生第二因子用的 passkey 選項。
  */
-export async function getAuthSecondFactorChallengePrincipalId(realm: AuthRealm<any>, challengeId: string) {
+export async function getAuthSecondFactorChallengePrincipalId<P extends AuthPrincipal>(realm: AuthRealm<P>, challengeId: string) {
     const challenge = await getAuthChallenge<SecondFactorChallenge>(realm.name, 'secondFactor', challengeId);
     if (!challenge) throw new AuthError('challengeExpired');
     return challenge.principalId;
 }
 
-async function issueAuthSession(
-    realm: AuthRealm<any>,
+async function issueAuthSession<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     principalId: string,
     generation: number,
     factors: AuthFactor[],

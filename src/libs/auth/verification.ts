@@ -31,8 +31,8 @@ interface VerificationGrant {
  * 檢查並消耗高危操作驗證的一次性憑據：讀取即刪除，必須綁定同一個工作階段與操作名稱，否則拋出 `verificationRequired`，
  * 並帶上操作名稱與帳號可用來驗證的因子。
  */
-export async function consumeAuthVerificationGrant(
-    realm: AuthRealm<any>,
+export async function consumeAuthVerificationGrant<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     session: AuthSession,
     operation: string,
     grantId?: string,

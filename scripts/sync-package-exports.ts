@@ -47,10 +47,8 @@ async function assertTypesOnlyModule(filePath: string) {
 function createExportTarget(sourcePath: string, typesOnly: boolean): PackageExportTarget {
     if (!typesOnly) return sourcePath;
     return {
-        /* eslint-disable perfectionist/sort-objects */
         types: sourcePath,
         default: null,
-        /* eslint-enable perfectionist/sort-objects */
     };
 }
 

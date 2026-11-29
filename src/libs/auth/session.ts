@@ -67,7 +67,7 @@ const tokenPartPattern = /^[\w-]{16,64}$/;
  *
  * 不檢查 IP 存取政策、不順延工作階段，也不區分受限與否，由呼叫端依用途處理。
  */
-export async function authenticateAuthSession(realm: AuthRealm<any>, token: string): Promise<AuthSession | undefined> {
+export async function authenticateAuthSession<P extends AuthPrincipal>(realm: AuthRealm<P>, token: string): Promise<AuthSession | undefined> {
     const authenticated = await authenticateAuthToken(realm, token);
     if (!authenticated) return;
     const { session } = authenticated;
@@ -83,7 +83,7 @@ export async function authenticateAuthSession(realm: AuthRealm<any>, token: stri
 /**
  * 比對 token 的 secret、世代與期限。一次 Redis 往返讀取工作階段、世代計數與帳號啟用標記（是否仍在 60 秒內確認過）。
  */
-async function authenticateAuthToken(realm: AuthRealm<any>, token: string) {
+async function authenticateAuthToken<P extends AuthPrincipal>(realm: AuthRealm<P>, token: string) {
     const [
         principalId,
         sessionId,
@@ -127,8 +127,8 @@ async function authenticateAuthToken(realm: AuthRealm<any>, token: string) {
     };
 }
 
-export async function createAuthSession(
-    realm: AuthRealm<any>,
+export async function createAuthSession<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     input: CreateAuthSessionInput,
 ): Promise<CreatedAuthSession> {
     const config = await realm.getConfig();
@@ -212,7 +212,7 @@ function getSessionRemainingSeconds(session: StoredAuthSession, config: Platform
 /**
  * 列出帳號目前世代的有效工作階段（最近活動者在前，時間相同時依 ID，順序固定），並移除索引中已失效的成員。
  */
-export async function listAuthSessions(realm: AuthRealm<any>, principalId: string): Promise<AuthSession[]> {
+export async function listAuthSessions<P extends AuthPrincipal>(realm: AuthRealm<P>, principalId: string): Promise<AuthSession[]> {
     const [config, generation] = await Promise.all([
         realm.getConfig(),
         readAuthSessionGeneration(realm, principalId),
@@ -250,7 +250,7 @@ export async function listAuthSessions(realm: AuthRealm<any>, principalId: strin
     return sessions.sort((a, b) => b.lastActiveAt - a.lastActiveAt || a.id.localeCompare(b.id));
 }
 
-async function notifySessionsRevoked(realm: AuthRealm<any>, principalId: string, sessionIds: string[]) {
+async function notifySessionsRevoked<P extends AuthPrincipal>(realm: AuthRealm<P>, principalId: string, sessionIds: string[]) {
     if (!sessionIds.length) return;
     try {
         await realm.onSessionsRevoked?.(principalId, sessionIds);
@@ -269,7 +269,7 @@ async function notifySessionsRevoked(realm: AuthRealm<any>, principalId: string,
  * 讀取帳號的世代計數。建立工作階段前必須在驗證任何因子「之前」讀取，
  * 驗證期間若發生全部踢除（例如同時變更密碼），以舊世代建立的工作階段即無效。
  */
-export async function readAuthSessionGeneration(realm: AuthRealm<any>, principalId: string) {
+export async function readAuthSessionGeneration<P extends AuthPrincipal>(realm: AuthRealm<P>, principalId: string) {
     return Number(await redisClient.get(toSessionGenerationKey(realm, principalId))) || 0;
 }
 
@@ -277,7 +277,7 @@ export async function readAuthSessionGeneration(realm: AuthRealm<any>, principal
  * 踢除帳號的全部工作階段：世代計數加一（單一原子指令）後，世代不符的工作階段一律無效，
  * 不會漏掉同時建立中的工作階段；接著清除上一個世代的工作階段與索引。回傳被踢除的工作階段 ID。
  */
-export async function revokeAllAuthSessions(realm: AuthRealm<any>, principalId: string) {
+export async function revokeAllAuthSessions<P extends AuthPrincipal>(realm: AuthRealm<P>, principalId: string) {
     const generation = await redisClient.incr(toSessionGenerationKey(realm, principalId));
     const previousPrincipalSessionsKey = toPrincipalSessionsKey(realm, principalId, generation - 1);
     const sessionIds = await redisClient.smembers(previousPrincipalSessionsKey);
@@ -297,8 +297,8 @@ export async function revokeAllAuthSessions(realm: AuthRealm<any>, principalId: 
  * - 先踢除：踢除失敗時變更不會發生，不會出現「已變更但既有工作階段仍有效」。
  * - 變更後再踢除：清掉兩次踢除之間以舊憑證登入的工作階段；變更失敗時也照樣執行。
  */
-export async function revokeAllAuthSessionsAround<T>(
-    realm: AuthRealm<any>,
+export async function revokeAllAuthSessionsAround<T, P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     principalId: string,
     change: () => Promise<T>,
 ) {
@@ -315,7 +315,7 @@ export async function revokeAllAuthSessionsAround<T>(
  *
  * 依序刪除、通知、清理索引：索引殘留的 ID 會在列出時清掉，不應擋住通知。
  */
-export async function revokeAuthSession(realm: AuthRealm<any>, principalId: string, sessionId: string) {
+export async function revokeAuthSession<P extends AuthPrincipal>(realm: AuthRealm<P>, principalId: string, sessionId: string) {
     if (!principalIdPattern.test(principalId) || !tokenPartPattern.test(sessionId)) return false;
     const generation = await readAuthSessionGeneration(realm, principalId);
     const deletedCount = await redisClient.del(toSessionKey(realm, principalId, sessionId));
@@ -333,7 +333,7 @@ export async function revokeAuthSession(realm: AuthRealm<any>, principalId: stri
  * 讀取索引之後才建立的工作階段不在對象內。通知的是踢除的對象，其中可能包含已過期或已被別的請求刪除者；
  * 事件的 `count` 則是實際刪除的筆數。
  */
-export async function revokeOtherAuthSessions(realm: AuthRealm<any>, session: AuthSession, request: AuthRequestInfo) {
+export async function revokeOtherAuthSessions<P extends AuthPrincipal>(realm: AuthRealm<P>, session: AuthSession, request: AuthRequestInfo) {
     const principalSessionsKey = toPrincipalSessionsKey(realm, session.principalId, session.generation);
     const sessionIds = await redisClient.smembers(principalSessionsKey);
     if (!sessionIds.includes(session.id)) throw new AuthError('sessionInvalid');
@@ -360,19 +360,19 @@ export async function revokeOtherAuthSessions(realm: AuthRealm<any>, session: Au
     );
 }
 
-function toPrincipalActiveKey(realm: AuthRealm<any>, principalId: string) {
+function toPrincipalActiveKey<P extends AuthPrincipal>(realm: AuthRealm<P>, principalId: string) {
     return authRedisKey(realm.name, 'principal-active', principalId);
 }
 
-function toPrincipalSessionsKey(realm: AuthRealm<any>, principalId: string, generation: number) {
+function toPrincipalSessionsKey<P extends AuthPrincipal>(realm: AuthRealm<P>, principalId: string, generation: number) {
     return authRedisKey(realm.name, 'principal-sessions', principalId, generation);
 }
 
-function toSessionGenerationKey(realm: AuthRealm<any>, principalId: string) {
+function toSessionGenerationKey<P extends AuthPrincipal>(realm: AuthRealm<P>, principalId: string) {
     return authRedisKey(realm.name, 'session-generation', principalId);
 }
 
-function toSessionKey(realm: AuthRealm<any>, principalId: string, sessionId: string) {
+function toSessionKey<P extends AuthPrincipal>(realm: AuthRealm<P>, principalId: string, sessionId: string) {
     return authRedisKey(realm.name, 'session', principalId, sessionId);
 }
 
@@ -381,7 +381,7 @@ function toSessionKey(realm: AuthRealm<any>, principalId: string, sessionId: str
  * 閒置逾時取「目前設定」與「上次寫入時採用的值」較小者，設定調高後既有工作階段仍會在原本的存活時間內順延。
  * 以「存在才寫入」更新，已被踢除的工作階段不會被寫回。
  */
-export async function touchAuthSession(realm: AuthRealm<any>, session: AuthSession) {
+export async function touchAuthSession<P extends AuthPrincipal>(realm: AuthRealm<P>, session: AuthSession) {
     if (session.restricted) return;
     const config = await realm.getConfig();
     const now = EnhancedDate.now();
@@ -414,8 +414,8 @@ export async function touchAuthSession(realm: AuthRealm<any>, session: AuthSessi
  * 受限工作階段綁定第二因子後，換發正常的工作階段。以「成功刪除受限工作階段」作為放行條件，已被踢除時拋出
  * `sessionInvalid`；新工作階段沿用受限工作階段的世代，期間若發生全部踢除，新工作階段即無效。
  */
-export async function upgradeRestrictedAuthSession(
-    realm: AuthRealm<any>,
+export async function upgradeRestrictedAuthSession<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     session: AuthSession,
     factor: AuthFactor,
     request: AuthRequestInfo,

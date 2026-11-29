@@ -28,11 +28,9 @@ const schema = new Schema<SmsSendRecord, SmsSendRecordModel>({
 });
 
 schema.index({
-    /* eslint-disable perfectionist/sort-objects */
     status: 1,
     updatedAt: 1,
     _id: 1,
-    /* eslint-enable perfectionist/sort-objects */
 });
 
 export const SmsSendRecordModel = buildMongooseModel<SmsSendRecord, SmsSendRecordModel>(

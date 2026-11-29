@@ -1,6 +1,6 @@
 import type * as WsIoEventNames from '../constants/ws.io-event-names';
 
-// eslint-disable-next-line ts/no-namespace
+// eslint-disable-next-line ts/no-namespace -- Type-only namespace so consumers reference each app's event map as `WsIoEvents.ToX`.
 export namespace WsIoEvents {
     export interface ToAdminFrontend {
         [WsIoEventNames.ToAdminFrontend.ForceLogout]: () => void;

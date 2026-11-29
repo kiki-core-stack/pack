@@ -41,208 +41,102 @@ describe.concurrent('coerceBooleanStrict', () => {
     });
 
     describe.concurrent('invalid inputs', () => {
-        it('should reject string "TRUE" (uppercase)', ({ expect }) => {
+        it.for<{ description: string; input: unknown; received: string }>([
+            {
+                description: 'string "TRUE" (uppercase)',
+                input: 'TRUE',
+                received: 'string',
+            },
+            {
+                description: 'string "FALSE" (uppercase)',
+                input: 'FALSE',
+                received: 'string',
+            },
+            {
+                description: 'string "True" (mixed case)',
+                input: 'True',
+                received: 'string',
+            },
+            {
+                description: 'string "False" (mixed case)',
+                input: 'False',
+                received: 'string',
+            },
+            {
+                description: 'number 1',
+                input: 1,
+                received: 'number',
+            },
+            {
+                description: 'number 0',
+                input: 0,
+                received: 'number',
+            },
+            {
+                description: 'string "1"',
+                input: '1',
+                received: 'string',
+            },
+            {
+                description: 'string "0"',
+                input: '0',
+                received: 'string',
+            },
+            {
+                description: 'string "yes"',
+                input: 'yes',
+                received: 'string',
+            },
+            {
+                description: 'string "no"',
+                input: 'no',
+                received: 'string',
+            },
+            {
+                description: 'empty string',
+                input: '',
+                received: 'string',
+            },
+            {
+                description: 'null',
+                input: null,
+                received: 'null',
+            },
+            {
+                description: 'undefined',
+                input: undefined,
+                received: 'undefined',
+            },
+            {
+                description: 'object',
+                input: {},
+                received: 'object',
+            },
+            {
+                description: 'array',
+                input: [],
+                received: 'array',
+            },
+            {
+                description: 'string with spaces "true "',
+                input: 'true ',
+                received: 'string',
+            },
+            {
+                description: 'string with spaces " false"',
+                input: ' false',
+                received: 'string',
+            },
+        ])('should reject $description', ({ input, received }, { expect }) => {
             const schema = z.coerceBooleanStrict();
 
-            const result = schema.safeParse('TRUE');
+            const result = schema.safeParse(input);
             expect(result.success).toBe(false);
-            expect(result.error?.issues[0]?.code).toBe('invalid_type');
-            if (result.error?.issues[0]?.code === 'invalid_type') {
-                expect(result.error.issues[0].expected).toBe('boolean');
-                expect(result.error.issues[0].message).toBe('Invalid input: expected boolean, received string');
-            }
-        });
-
-        it('should reject string "FALSE" (uppercase)', ({ expect }) => {
-            const schema = z.coerceBooleanStrict();
-
-            const result = schema.safeParse('FALSE');
-            expect(result.success).toBe(false);
-            expect(result.error?.issues[0]?.code).toBe('invalid_type');
-            if (result.error?.issues[0]?.code === 'invalid_type') {
-                expect(result.error.issues[0].expected).toBe('boolean');
-                expect(result.error.issues[0].message).toBe('Invalid input: expected boolean, received string');
-            }
-        });
-
-        it('should reject string "True" (mixed case)', ({ expect }) => {
-            const schema = z.coerceBooleanStrict();
-
-            const result = schema.safeParse('True');
-            expect(result.success).toBe(false);
-            expect(result.error?.issues[0]?.code).toBe('invalid_type');
-            if (result.error?.issues[0]?.code === 'invalid_type') {
-                expect(result.error.issues[0].expected).toBe('boolean');
-                expect(result.error.issues[0].message).toBe('Invalid input: expected boolean, received string');
-            }
-        });
-
-        it('should reject string "False" (mixed case)', ({ expect }) => {
-            const schema = z.coerceBooleanStrict();
-
-            const result = schema.safeParse('False');
-            expect(result.success).toBe(false);
-            expect(result.error?.issues[0]?.code).toBe('invalid_type');
-            if (result.error?.issues[0]?.code === 'invalid_type') {
-                expect(result.error.issues[0].expected).toBe('boolean');
-                expect(result.error.issues[0].message).toBe('Invalid input: expected boolean, received string');
-            }
-        });
-
-        it('should reject number 1', ({ expect }) => {
-            const schema = z.coerceBooleanStrict();
-
-            const result = schema.safeParse(1);
-            expect(result.success).toBe(false);
-            expect(result.error?.issues[0]?.code).toBe('invalid_type');
-            if (result.error?.issues[0]?.code === 'invalid_type') {
-                expect(result.error.issues[0].expected).toBe('boolean');
-                expect(result.error.issues[0].message).toBe('Invalid input: expected boolean, received number');
-            }
-        });
-
-        it('should reject number 0', ({ expect }) => {
-            const schema = z.coerceBooleanStrict();
-
-            const result = schema.safeParse(0);
-            expect(result.success).toBe(false);
-            expect(result.error?.issues[0]?.code).toBe('invalid_type');
-            if (result.error?.issues[0]?.code === 'invalid_type') {
-                expect(result.error.issues[0].expected).toBe('boolean');
-                expect(result.error.issues[0].message).toBe('Invalid input: expected boolean, received number');
-            }
-        });
-
-        it('should reject string "1"', ({ expect }) => {
-            const schema = z.coerceBooleanStrict();
-
-            const result = schema.safeParse('1');
-            expect(result.success).toBe(false);
-            expect(result.error?.issues[0]?.code).toBe('invalid_type');
-            if (result.error?.issues[0]?.code === 'invalid_type') {
-                expect(result.error.issues[0].expected).toBe('boolean');
-                expect(result.error.issues[0].message).toBe('Invalid input: expected boolean, received string');
-            }
-        });
-
-        it('should reject string "0"', ({ expect }) => {
-            const schema = z.coerceBooleanStrict();
-
-            const result = schema.safeParse('0');
-            expect(result.success).toBe(false);
-            expect(result.error?.issues[0]?.code).toBe('invalid_type');
-            if (result.error?.issues[0]?.code === 'invalid_type') {
-                expect(result.error.issues[0].expected).toBe('boolean');
-                expect(result.error.issues[0].message).toBe('Invalid input: expected boolean, received string');
-            }
-        });
-
-        it('should reject string "yes"', ({ expect }) => {
-            const schema = z.coerceBooleanStrict();
-
-            const result = schema.safeParse('yes');
-            expect(result.success).toBe(false);
-            expect(result.error?.issues[0]?.code).toBe('invalid_type');
-            if (result.error?.issues[0]?.code === 'invalid_type') {
-                expect(result.error.issues[0].expected).toBe('boolean');
-                expect(result.error.issues[0].message).toBe('Invalid input: expected boolean, received string');
-            }
-        });
-
-        it('should reject string "no"', ({ expect }) => {
-            const schema = z.coerceBooleanStrict();
-
-            const result = schema.safeParse('no');
-            expect(result.success).toBe(false);
-            expect(result.error?.issues[0]?.code).toBe('invalid_type');
-            if (result.error?.issues[0]?.code === 'invalid_type') {
-                expect(result.error.issues[0].expected).toBe('boolean');
-                expect(result.error.issues[0].message).toBe('Invalid input: expected boolean, received string');
-            }
-        });
-
-        it('should reject empty string', ({ expect }) => {
-            const schema = z.coerceBooleanStrict();
-
-            const result = schema.safeParse('');
-            expect(result.success).toBe(false);
-            expect(result.error?.issues[0]?.code).toBe('invalid_type');
-            if (result.error?.issues[0]?.code === 'invalid_type') {
-                expect(result.error.issues[0].expected).toBe('boolean');
-                expect(result.error.issues[0].message).toBe('Invalid input: expected boolean, received string');
-            }
-        });
-
-        it('should reject null', ({ expect }) => {
-            const schema = z.coerceBooleanStrict();
-
-            const result = schema.safeParse(null);
-            expect(result.success).toBe(false);
-            expect(result.error?.issues[0]?.code).toBe('invalid_type');
-            if (result.error?.issues[0]?.code === 'invalid_type') {
-                expect(result.error.issues[0].expected).toBe('boolean');
-                expect(result.error.issues[0].message).toBe('Invalid input: expected boolean, received null');
-            }
-        });
-
-        it('should reject undefined', ({ expect }) => {
-            const schema = z.coerceBooleanStrict();
-
-            const result = schema.safeParse(undefined);
-            expect(result.success).toBe(false);
-            expect(result.error?.issues[0]?.code).toBe('invalid_type');
-            if (result.error?.issues[0]?.code === 'invalid_type') {
-                expect(result.error.issues[0].expected).toBe('boolean');
-                expect(result.error.issues[0].message).toBe('Invalid input: expected boolean, received undefined');
-            }
-        });
-
-        it('should reject object', ({ expect }) => {
-            const schema = z.coerceBooleanStrict();
-
-            const result = schema.safeParse({});
-            expect(result.success).toBe(false);
-            expect(result.error?.issues[0]?.code).toBe('invalid_type');
-            if (result.error?.issues[0]?.code === 'invalid_type') {
-                expect(result.error.issues[0].expected).toBe('boolean');
-                expect(result.error.issues[0].message).toBe('Invalid input: expected boolean, received object');
-            }
-        });
-
-        it('should reject array', ({ expect }) => {
-            const schema = z.coerceBooleanStrict();
-
-            const result = schema.safeParse([]);
-            expect(result.success).toBe(false);
-            expect(result.error?.issues[0]?.code).toBe('invalid_type');
-            if (result.error?.issues[0]?.code === 'invalid_type') {
-                expect(result.error.issues[0].expected).toBe('boolean');
-                expect(result.error.issues[0].message).toBe('Invalid input: expected boolean, received array');
-            }
-        });
-
-        it('should reject string with spaces "true "', ({ expect }) => {
-            const schema = z.coerceBooleanStrict();
-
-            const result = schema.safeParse('true ');
-            expect(result.success).toBe(false);
-            expect(result.error?.issues[0]?.code).toBe('invalid_type');
-            if (result.error?.issues[0]?.code === 'invalid_type') {
-                expect(result.error.issues[0].expected).toBe('boolean');
-                expect(result.error.issues[0].message).toBe('Invalid input: expected boolean, received string');
-            }
-        });
-
-        it('should reject string with spaces " false"', ({ expect }) => {
-            const schema = z.coerceBooleanStrict();
-
-            const result = schema.safeParse(' false');
-            expect(result.success).toBe(false);
-            expect(result.error?.issues[0]?.code).toBe('invalid_type');
-            if (result.error?.issues[0]?.code === 'invalid_type') {
-                expect(result.error.issues[0].expected).toBe('boolean');
-                expect(result.error.issues[0].message).toBe('Invalid input: expected boolean, received string');
-            }
+            expect(result.error?.issues[0]).toMatchObject({
+                code: 'invalid_type',
+                expected: 'boolean',
+                message: `Invalid input: expected boolean, received ${received}`,
+            });
         });
     });
 
@@ -312,16 +206,16 @@ describe.concurrent('coerceBooleanStrict', () => {
     describe.concurrent('edge cases', () => {
         it('should handle boolean objects created with Boolean constructor', ({ expect }) => {
             const schema = z.coerceBooleanStrict();
-            // eslint-disable-next-line no-new-wrappers, unicorn/new-for-builtins
+            // eslint-disable-next-line no-new-wrappers, unicorn/new-for-builtins -- Tests rejection of a Boolean wrapper object.
             const booleanObject = new Boolean(true);
 
             const result = schema.safeParse(booleanObject);
             expect(result.success).toBe(false);
-            expect(result.error?.issues[0]?.code).toBe('invalid_type');
-            if (result.error?.issues[0]?.code === 'invalid_type') {
-                expect(result.error.issues[0].expected).toBe('boolean');
-                expect(result.error.issues[0].message).toBe('Invalid input: expected boolean, received Boolean');
-            }
+            expect(result.error?.issues[0]).toMatchObject({
+                code: 'invalid_type',
+                expected: 'boolean',
+                message: 'Invalid input: expected boolean, received Boolean',
+            });
         });
 
         it('should maintain strict equality for coerced values', ({ expect }) => {

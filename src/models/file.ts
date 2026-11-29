@@ -107,9 +107,10 @@ for (const op of [
                 _id: 1,
             };
 
-            const files = allFileData.map((fileData) => this.model.hydrate(fileData, hydrateProjection));
+            const files = allFileData.map((fileData) => (this.model as FileModel).hydrate(fileData, hydrateProjection));
             cacheHitQueries.add(this);
-            (this as any)[`_${op}`] = async () => op === 'find' ? files : files[0];
+            // Replaces mongoose's internal `_find` / `_findOne` (untyped) so the query resolves from the cache.
+            Object.assign(this, { [`_${op}`]: async () => op === 'find' ? files : files[0] });
         },
     );
 

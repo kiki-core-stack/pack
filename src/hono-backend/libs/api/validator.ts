@@ -50,7 +50,12 @@ class FieldValidationApiError extends ApiError<typeof apiErrors.common.validatio
  * `routeValidator` (hono-openapi `validator`) that throws `validationFailed` with the issues translated into the
  * request's locale, so validation errors share the API error format and go through the app error handler.
  */
-export const apiValidator = ((target: any, schema: any, hook?: any, options?: any) => validator(
+export const apiValidator = ((...[
+    target,
+    schema,
+    hook,
+    options,
+]: Parameters<typeof validator>) => validator(
     target,
     schema,
     hook ?? ((result: { error?: readonly StandardSchemaIssue[]; success: boolean }, ctx: Context) => {

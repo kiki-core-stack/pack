@@ -8,6 +8,7 @@ import {
     it,
 } from 'vitest';
 
+import type { AutoConvertAnimatedImageToWebpInput } from '../../src/utils/image';
 import {
     autoConvertAnimatedImageToWebp,
     convertImage,
@@ -34,7 +35,7 @@ describe('autoConvertAnimatedImageToWebp', () => {
 
     it('should correctly convert JPG image File directly to webp', async ({ expect }) => {
         const buffer = await readFile(imageJpgPath);
-        const input: any = typeof File !== 'undefined'
+        const input: AutoConvertAnimatedImageToWebpInput['image'] = typeof File !== 'undefined'
             ? new File([buffer], 'image.jpg', { type: 'image/jpeg' })
             : {
                 buffer,

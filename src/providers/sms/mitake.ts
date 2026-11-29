@@ -97,7 +97,7 @@ export class SmsMitakeProvider extends BaseSmsProvider<SmsProviderCode.Mitake> {
                     params: { CharsetURL: 'UTF-8' },
                     responseType: 'text',
                     signal,
-                    transformRequest: (data) => new URLSearchParams(data).toString(),
+                    transformRequest: (data: Record<string, string>) => new URLSearchParams(data).toString(),
                 },
             );
         } catch (error) {

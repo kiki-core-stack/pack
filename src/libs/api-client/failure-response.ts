@@ -22,10 +22,10 @@ function isApiErrorResponseData(data: unknown): data is ApiErrorResponseData {
  * Parses a JSON `Blob` body (an error of a request with `responseType: 'blob'`, e.g. a file download) so it can be
  * read as the API envelope; other data is returned as is.
  */
-async function parseBlobJsonData(data: unknown) {
+async function parseBlobJsonData(data: unknown): Promise<unknown> {
     if (!(data instanceof Blob) || !data.type.includes('json')) return data;
     try {
-        return JSON.parse(await data.text());
+        return JSON.parse(await data.text()) as unknown;
     } catch {
         return data;
     }

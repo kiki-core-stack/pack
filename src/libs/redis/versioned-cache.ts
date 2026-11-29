@@ -19,6 +19,7 @@ interface SharedCacheValue<T> {
 }
 
 export interface VersionedCacheDependency {
+    // eslint-disable-next-line ts/no-explicit-any -- VersionedCache is invariant in its value type; dependencies span caches of any type.
     readonly cache: VersionedCache<any, any>;
     readonly entryKey: string;
 }
@@ -77,6 +78,7 @@ export class VersionedCache<P extends unknown[], T> {
     /**
      * 依賴本快取的其他快取，及其依賴的條目 key。
      */
+    // eslint-disable-next-line ts/no-explicit-any -- VersionedCache is invariant in its value type; dependents span caches of any type.
     readonly #dependents = new Map<VersionedCache<any, any>, Set<string>>();
     readonly #failures: LRUCache<string, { error: unknown }> | undefined;
     readonly #localEntries: LRUCache<string, LocalCacheEntry<T>> | undefined;

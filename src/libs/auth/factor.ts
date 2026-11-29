@@ -87,8 +87,8 @@ export function listAuthVerificationFactors<P extends AuthPrincipal>(
 /**
  * 超過嘗試次數的失敗已在計數時記錄過一次，這裡不再重複寫入。
  */
-export async function recordAuthFailure(
-    realm: AuthRealm<any>,
+export async function recordAuthFailure<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
     type: AuthEventType.LoginFailure | AuthEventType.VerificationFailure,
     principalId: string,
     factor: AuthFactor,
@@ -108,7 +108,7 @@ export async function recordAuthFailure(
     );
 }
 
-export function toAuthTotpSecretContext(realm: AuthRealm<any>, principalId: string) {
+export function toAuthTotpSecretContext<P extends AuthPrincipal>(realm: AuthRealm<P>, principalId: string) {
     return `totp:${realm.name}:${principalId}`;
 }
 
@@ -212,7 +212,7 @@ async function verifyRecoveryCode(setting: AuthPrincipalSetting, code: string) {
     if (updateResult.modifiedCount !== 1) throw new AuthError('invalidVerificationCode');
 }
 
-async function verifyTotp(realm: AuthRealm<any>, setting: AuthPrincipalSetting, code: string) {
+async function verifyTotp<P extends AuthPrincipal>(realm: AuthRealm<P>, setting: AuthPrincipalSetting, code: string) {
     const context = toAuthTotpSecretContext(realm, setting.principalId.toString());
     // 找不到對應的加密金鑰時視為無法驗證，使用者改用 passkey 或救援碼，或由有管理權限者重設。
     const secret = setting.totp && decryptAuthSecret(setting.totp.secret, context);
