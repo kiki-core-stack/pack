@@ -1,4 +1,3 @@
-import type { Context } from 'hono';
 import { validator } from 'hono-openapi';
 
 import { selectLocaleCatalogs } from '../../../i18n/catalogs';
@@ -13,7 +12,6 @@ import * as apiErrors from '../../api-errors';
 import { getRequestLocale } from '../../middlewares/locale-detector';
 
 import { toApiValidationError } from './_internals/validation';
-import type { StandardSchemaIssue } from './_internals/validation';
 import { ApiError } from './error';
 
 // Classes
@@ -50,19 +48,14 @@ class FieldValidationApiError extends ApiError<typeof apiErrors.common.validatio
  * `routeValidator` (hono-openapi `validator`) that throws `validationFailed` with the issues translated into the
  * request's locale, so validation errors share the API error format and go through the app error handler.
  */
-export const apiValidator = ((...[
+export const apiValidator: typeof validator = (target, schema, hook, options) => validator(
     target,
     schema,
-    hook,
-    options,
-]: Parameters<typeof validator>) => validator(
-    target,
-    schema,
-    hook ?? ((result: { error?: readonly StandardSchemaIssue[]; success: boolean }, ctx: Context) => {
-        if (!result.success) throw toApiValidationError(result.error ?? [], getRequestLocale(ctx));
+    hook ?? ((result, ctx) => {
+        if (!result.success) throw toApiValidationError(result.error, getRequestLocale(ctx));
     }),
     options,
-)) as typeof validator;
+);
 
 function createFieldValidationErrorData(path: Array<number | string>, message: string): ValidationFailedErrorData {
     return {
