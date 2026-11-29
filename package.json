@@ -112,8 +112,8 @@
     "typecheck": "tsc -b --noEmit"
   },
   "peerDependencies": {
-    "@kikiutils/mongoose": "^9.0.5",
-    "@kikiutils/shared": "^21.0.0",
+    "@kikiutils/mongoose": "^10.0.1",
+    "@kikiutils/shared": "^24.0.1",
     "@simplewebauthn/server": "^14.1.0",
     "axios": "^1.21.1",
     "hono": "^4.13.19",
@@ -121,15 +121,12 @@
     "http-proxy-agent": "^9.1.0",
     "https-proxy-agent": "^9.1.0",
     "mongoose": "^9.12.3",
-    "node-ciphers": "^6.1.6",
+    "node-ciphers": "^7.0.0",
     "nodemailer": "^10.6.1",
     "on-change": "^6.0.2",
     "sharp": "^0.35.5"
   },
   "peerDependenciesMeta": {
-    "@kikiutils/mongoose": {
-      "optional": true
-    },
     "@simplewebauthn/server": {
       "optional": true
     },
