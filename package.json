@@ -5,7 +5,7 @@
   "author": "kiki-kanri",
   "license": "MIT",
   "sideEffects": [
-    "./src/hono-backend/setups/mongoose-model-extensions/**/*",
+    "./src/hono-backend/setups/mongoose-model-extensions.ts",
     "./src/models/**/*"
   ],
   "exports": {
@@ -14,7 +14,6 @@
     "./hono-backend/libs/api": "./src/hono-backend/libs/api/index.ts",
     "./hono-backend/libs/auth": "./src/hono-backend/libs/auth/index.ts",
     "./hono-backend/libs/auth/routes": "./src/hono-backend/libs/auth/routes/index.ts",
-    "./hono-backend/setups/mongoose-model-extensions": "./src/hono-backend/setups/mongoose-model-extensions/index.ts",
     "./i18n/messages/types": {
       "types": "./src/i18n/messages/types.ts",
       "default": null
@@ -37,7 +36,6 @@
     "./redis-scripts": "./src/redis-scripts/index.ts",
     "./redis-scripts/cache": "./src/redis-scripts/cache/index.ts",
     "./redis-scripts/lock": "./src/redis-scripts/lock/index.ts",
-    "./redis-scripts/storage": "./src/redis-scripts/storage/index.ts",
     "./stores/lru": "./src/stores/lru/index.ts",
     "./stores/redis": "./src/stores/redis/index.ts",
     "./types": {
@@ -64,8 +62,6 @@
     "./hono-backend/libs/auth/_internals/route": null,
     "./hono-backend/libs/auth/index": null,
     "./hono-backend/libs/auth/routes/index": null,
-    "./hono-backend/setups/mongoose-model-extensions/_internals": null,
-    "./hono-backend/setups/mongoose-model-extensions/index": null,
     "./init/_internals/ensure-admin": null,
     "./init/index": null,
     "./init/tasks/index": null,
@@ -86,7 +82,6 @@
     "./redis-scripts/cache/index": null,
     "./redis-scripts/index": null,
     "./redis-scripts/lock/index": null,
-    "./redis-scripts/storage/index": null,
     "./redis-scripts/types.d": null,
     "./stores/lru/index": null,
     "./stores/redis/_internals": null,
@@ -112,7 +107,7 @@
     "typecheck": "tsc -b --noEmit"
   },
   "peerDependencies": {
-    "@kikiutils/mongoose": "^10.0.1",
+    "@kikiutils/mongoose": "^10.0.2",
     "@kikiutils/shared": "^24.0.1",
     "@simplewebauthn/server": "^14.1.0",
     "axios": "^1.21.1",
