@@ -169,6 +169,19 @@ export interface AuthRealmOptions<P extends AuthPrincipal = AuthPrincipal> {
 const authRealmNames = new Set<string>();
 
 /**
+ * Looks up a realm by name, e.g. from a route parameter.
+ */
+export function createAuthRealmLookup<const R extends ReadonlyArray<Pick<AuthRealm, 'name'>>>(realms: R) {
+    const realmsByName = new Map<string, R[number]>();
+    for (const realm of realms) {
+        if (realmsByName.has(realm.name)) throw new Error(`Duplicate auth realm: ${realm.name}`);
+        realmsByName.set(realm.name, realm);
+    }
+
+    return (name: string): R[number] | undefined => realmsByName.get(name);
+}
+
+/**
  * Defines an identity that can log in.
  */
 export function defineAuthRealm<P extends AuthPrincipal>(options: AuthRealmOptions<P>): AuthRealm<P> {
