@@ -6,9 +6,9 @@ import type {
 import type { WsIoClientConfig } from 'ws.io-client/types/config';
 
 export function createWsIoClient<
-    ToServerEvents extends EventsMap = DefaultEventsMap,
-    ToClientEvents extends EventsMap = DefaultEventsMap,
->(url: string, config?: Partial<WsIoClientConfig>) {
+    ToServerEvents extends EventsMap<ToServerEvents> = DefaultEventsMap,
+    ToClientEvents extends EventsMap<ToClientEvents> = DefaultEventsMap,
+>(url: string, config?: WsIoClientConfig<ToServerEvents, ToClientEvents>) {
     return new WsIoClient<ToServerEvents, ToClientEvents>(
         url,
         {
