@@ -166,7 +166,7 @@
     "nanoid": "^6.0.2",
     "ts-extras": "^3.0.0",
     "type-fest": "^6.0.3",
-    "ws.io-client": "^0.6.4",
+    "ws.io-client": "^1.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
