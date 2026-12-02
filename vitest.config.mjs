@@ -15,7 +15,7 @@ export default defineConfig({
     ],
     test: {
         coverage: {
-            include: ['src/**/*'],
+            include: ['src/**/*.ts'],
             reporter: [
                 'text',
                 'lcov',
