@@ -3,8 +3,8 @@ import { checkPlatformIpAccessPolicy } from '../platform/ip-access-policy';
 import { AuthError } from './error';
 import type { AuthRealm } from './realm';
 import { authenticateAuthSession } from './session';
+import type { AuthSessionRealm } from './session';
 import type {
-    AuthPrincipal,
     AuthRequestInfo,
     AuthSession,
 } from './types';
@@ -21,8 +21,8 @@ export async function assertAuthIpAccess(realm: Pick<AuthRealm, 'scope'>, reques
  * Does not extend the session: a live connection does not count as activity, and the idle timeout considers only HTTP
  * requests. The `Origin` check is handled by the service accepting the connection during the handshake.
  */
-export async function authenticateAuthConnection<P extends AuthPrincipal>(
-    realm: AuthRealm<P>,
+export async function authenticateAuthConnection(
+    realm: AuthSessionRealm & Pick<AuthRealm, 'scope'>,
     token: string,
     request: AuthRequestInfo,
 ): Promise<AuthSession | undefined> {

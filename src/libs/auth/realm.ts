@@ -37,6 +37,11 @@ export interface AuthRealm<P extends AuthPrincipal = AuthPrincipal> extends Read
 >> {
     readonly cookieSameSite: 'lax' | 'strict';
 
+    /**
+     * Returns the account only when it exists and `isPrincipalActive` accepts it. Unlike `isPrincipalActive`, `P` appears
+     * only in the return type, so functions taking a union of realms can use it.
+     */
+    findActivePrincipalById: (principalId: string) => Promise<null | P>;
     findPrincipalById: (principalId: string) => Promise<null | P>;
 
     /**
@@ -197,10 +202,15 @@ export function defineAuthRealm<P extends AuthPrincipal>(options: AuthRealmOptio
         throw new Error(`Invalid origin of auth realm ${options.name}: ${options.origin}`);
     }
 
+    const findPrincipalById = async (principalId: string) => await options.model.findById(principalId);
     const realm: AuthRealm<P> = {
         ...options,
         cookieSameSite: options.cookieSameSite ?? 'strict',
-        findPrincipalById: async (principalId) => await options.model.findById(principalId),
+        findActivePrincipalById: async (principalId) => {
+            const principal = await findPrincipalById(principalId);
+            return principal && options.isPrincipalActive(principal) ? principal : null;
+        },
+        findPrincipalById,
         getConfig: async () => (await getPlatformConfig(options.scope)).auth,
         webauthn: options.webauthn && { rpId: new URL(options.origin).hostname },
     };

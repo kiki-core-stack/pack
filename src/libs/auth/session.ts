@@ -23,11 +23,15 @@ import {
 } from './principal-setting';
 import type { AuthRealm } from './realm';
 import type {
-    AuthPrincipal,
     AuthRequestInfo,
     AuthSession,
     StoredAuthSession,
 } from './types';
+
+/**
+ * Realm members session verification uses; none depend on the principal type, so a union of realms is accepted.
+ */
+export type AuthSessionRealm = Pick<AuthRealm, 'findActivePrincipalById' | 'getConfig' | 'name' | 'onSessionsRevoked' | 'webauthn'>;
 
 export interface CreateAuthSessionInput {
     approvedBySessionId?: string;
@@ -68,7 +72,7 @@ const tokenPartPattern = /^[\w-]{16,64}$/;
  * Does not check the IP access policy, does not extend the session, and does not distinguish restricted sessions; the
  * caller handles these according to use.
  */
-export async function authenticateAuthSession<P extends AuthPrincipal>(realm: AuthRealm<P>, token: string): Promise<AuthSession | undefined> {
+export async function authenticateAuthSession(realm: AuthSessionRealm, token: string): Promise<AuthSession | undefined> {
     const authenticated = await authenticateAuthToken(realm, token);
     if (!authenticated) return;
     const { session } = authenticated;
@@ -187,9 +191,8 @@ export async function createAuthSession(
  * Queries the database to confirm the account exists and is enabled: if so, writes a 60-second marker (shared by all
  * workers and machines); if not, kicks everything and returns false.
  */
-async function ensureAuthPrincipalActive<P extends AuthPrincipal>(realm: AuthRealm<P>, principalId: string) {
-    const principal = await realm.findPrincipalById(principalId);
-    if (!principal || !realm.isPrincipalActive(principal)) {
+async function ensureAuthPrincipalActive(realm: Pick<AuthRealm, 'findActivePrincipalById' | 'name' | 'onSessionsRevoked'>, principalId: string) {
+    if (!await realm.findActivePrincipalById(principalId)) {
         await revokeAllAuthSessions(realm, principalId);
         return false;
     }
