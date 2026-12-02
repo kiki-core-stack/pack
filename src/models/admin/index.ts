@@ -28,11 +28,7 @@ const schema = new Schema<Admin, AdminModel, AdminMethodsAndOverrides>({
     enabled: s.boolean().default(false).required(),
     isSuperAdmin: s.boolean().default(false).required(),
     password: s.string().private().required(),
-    roles: {
-        default: () => [],
-        required: true,
-        type: [mongooseRefSchemas.adminRole().required()],
-    },
+    roles: s.array(mongooseRefSchemas.adminRole().required()).required(),
 });
 
 registerMongooseSchemaArgon2HashFieldHandlers(schema, ['password']);

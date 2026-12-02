@@ -18,7 +18,7 @@ const schema = new Schema<AdminRole, AdminRoleModel>({
     createdByAdmin: mongooseRefSchemas.admin().required(),
     editedByAdmin: mongooseRefSchemas.admin().optional(),
     name: s.string().maxlength(64).trim().unique().required(),
-    permissions: [s.string().trim().required()],
+    permissions: s.array(s.string().trim().required()).required(),
 });
 
 export const AdminRoleModel = buildMongooseModel<AdminRole, AdminRoleModel>('admin.roles', 'AdminRole', schema);

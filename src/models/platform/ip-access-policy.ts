@@ -41,31 +41,23 @@ const schema = new Schema<PlatformIpAccessPolicy, PlatformIpAccessPolicyModel>({
     createdByAdmin: mongooseRefSchemas.admin().required(),
     editedByAdmin: mongooseRefSchemas.admin().optional(),
     enabled: s.boolean().default(false).required(),
-    ipEntries: {
-        required: true,
-        type: [s.string().trim().required()],
-    },
+    ipEntries: s.array(s.string().trim().required()).required(),
     mode: s.number().enum(getEnumNumberValues(PlatformIpAccessPolicyMode)).required(),
     name: s.string().maxlength(64).trim().required(),
     note: s.string().trim().optional(),
-    targets: {
-        required: true,
-        type: [
-            {
-                principalIds: {
-                    default: null,
-                    ref(this: PlatformIpAccessPolicy['targets'][number]) {
-                        if (!this.principalIds?.length) return;
-                        const modelName = platformIpAccessPolicyScopeToPrincipalModelNameMap[this.scope];
-                        if (!modelName) throw new Error(`IP access policy scope ${this.scope} has no principal model`);
-                        return modelName;
-                    },
-                    type: [s.objectId().required()],
-                },
-                scope: s.number().enum(getEnumNumberValues(PlatformScope)).required(),
+    targets: s.array({
+        principalIds: {
+            default: null,
+            ref(this: PlatformIpAccessPolicy['targets'][number]) {
+                if (!this.principalIds?.length) return;
+                const modelName = platformIpAccessPolicyScopeToPrincipalModelNameMap[this.scope];
+                if (!modelName) throw new Error(`IP access policy scope ${this.scope} has no principal model`);
+                return modelName;
             },
-        ],
-    },
+            type: [s.objectId().required()],
+        },
+        scope: s.number().enum(getEnumNumberValues(PlatformScope)).required(),
+    }).required(),
 });
 
 export const PlatformIpAccessPolicyModel = buildMongooseModel<PlatformIpAccessPolicy, PlatformIpAccessPolicyModel>(

@@ -90,44 +90,28 @@ export interface AuthPrincipalSettingTotp {
 }
 
 const schema = new Schema<AuthPrincipalSetting, AuthPrincipalSettingModel>({
-    passkeys: {
-        default: () => [],
-        required: true,
-        type: [
-            {
-                _id: false,
-                aaguid: s.string().required(),
-                counter: s.number().min(0).required(),
-                createdAt: s.date().required(),
-                credentialId: s.string().required(),
-                deviceType: s.string().enum([
-                    'multiDevice',
-                    'singleDevice',
-                ]).required(),
-                lastUsedAt: s.date().optional(),
-                name: s.string().maxlength(64).trim().required(),
-                publicKey: s.string().required(),
-                transports: {
-                    default: () => [],
-                    required: true,
-                    type: [s.string().required()],
-                },
-            },
-        ],
-    },
+    passkeys: s.array({
+        _id: false,
+        aaguid: s.string().required(),
+        counter: s.number().min(0).required(),
+        createdAt: s.date().required(),
+        credentialId: s.string().required(),
+        deviceType: s.string().enum([
+            'multiDevice',
+            'singleDevice',
+        ]).required(),
+        lastUsedAt: s.date().optional(),
+        name: s.string().maxlength(64).trim().required(),
+        publicKey: s.string().required(),
+        transports: s.array(s.string().required()).required(),
+    }).required(),
     principalId: s.objectId().immutable().required(),
     realm: s.string().immutable().required(),
-    recoveryCodes: {
-        default: () => [],
-        required: true,
-        type: [
-            {
-                _id: false,
-                hash: s.string().required(),
-                usedAt: s.date().optional(),
-            },
-        ],
-    },
+    recoveryCodes: s.array({
+        _id: false,
+        hash: s.string().required(),
+        usedAt: s.date().optional(),
+    }).required(),
     revision: s.number().default(0).required(),
     totp: {
         required: false,
