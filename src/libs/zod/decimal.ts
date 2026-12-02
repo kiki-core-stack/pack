@@ -2,12 +2,16 @@ import { PrecisionNumber } from '@kikiutils/shared/classes/precision-number';
 import type { PrecisionNumberValue } from '@kikiutils/shared/classes/precision-number';
 import * as z from 'zod';
 
+import { packLocaleCatalogs } from '../../i18n/catalogs';
+
+import { i18nIssue } from './i18n';
+
 export interface DecimalStringOptions {
     /** Inclusive upper bound. */
     max?: PrecisionNumberValue;
     /** @defaultValue 2 */
     maxDecimalPlaces?: number;
-    sign?: 'nonNegative' | 'positive';
+    sign?: 'nonNegative' | 'nonZero' | 'positive';
 }
 
 /**
@@ -41,7 +45,16 @@ export function decimalString({
                 return z.NEVER;
             }
 
-            if (sign && (sign === 'positive' ? !number.isPositive() || number.isZero() : number.isNegative())) {
+            if (sign === 'nonZero') {
+                if (number.isZero()) {
+                    ctx.issues.push({
+                        code: 'custom',
+                        input: value,
+                        message: 'Must not be 0',
+                        ...i18nIssue(packLocaleCatalogs, (messages) => messages.validation.common.nonZero),
+                    });
+                }
+            } else if (sign && (sign === 'positive' ? !number.isPositive() || number.isZero() : number.isNegative())) {
                 ctx.issues.push({
                     code: 'too_small',
                     inclusive: sign === 'nonNegative',

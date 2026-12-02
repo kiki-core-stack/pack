@@ -168,6 +168,7 @@ export default {
             },
             invalidType: 'Enter a valid value',
             invalidValue: 'Select a valid option',
+            nonZero: 'Must not be 0',
             required: 'This field is required',
             tooBig: {
                 items: 'Select at most {maximum} items',

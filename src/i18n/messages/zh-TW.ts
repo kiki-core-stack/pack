@@ -168,6 +168,7 @@ export default {
             },
             invalidType: '請輸入有效的值',
             invalidValue: '請選擇有效的選項',
+            nonZero: '不能為 0',
             required: '此欄位為必填',
             tooBig: {
                 items: '最多 {maximum} 項',
