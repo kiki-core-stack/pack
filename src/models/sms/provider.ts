@@ -19,6 +19,7 @@ type SmsProviderModel = BaseMongoosePaginateModel<SmsProvider>;
 
 const schema = new Schema<SmsProvider, SmsProviderModel>({
     apiProxyUrl: s.string().trim().optional(),
+    balance: s.decimal128().toFixedOnSet(6).setToStringGetter().optional(),
     cacheKey: s.string().trim().unique().required(),
     code: s.number().enum(getEnumNumberValues(SmsProviderCode)).immutable().required(),
     config: s.mixed().required(),

@@ -32,5 +32,10 @@ export abstract class BaseSmsProvider<C extends SmsProviderCode> {
         this.#axiosProxyAgents.httpsAgent?.destroy();
     }
 
+    /**
+     * Remaining points as reported by the provider, as a decimal string; units differ per provider.
+     */
+    abstract getAccountBalance(signal?: AbortSignal): Promise<string>;
+
     abstract sendSms(sendRecord: SmsSendRecord, signal?: AbortSignal): Promise<{ transactionId?: string }>;
 }

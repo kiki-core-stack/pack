@@ -1,3 +1,4 @@
+import { PrecisionNumber } from '@kikiutils/shared/classes/precision-number';
 import { getErrorMessage } from '@kikiutils/shared/general';
 import type { AxiosResponse } from 'axios';
 import { isAxiosError } from 'axios';
@@ -10,7 +11,7 @@ import { SmsProviderError } from './error';
 
 import type { LeanedSmsProvider } from './';
 
-interface SendSmsResponseData {
+interface ResponseData {
     accountPoint?: string;
     message?: string;
     raw: string;
@@ -37,7 +38,7 @@ export class SmsMitakeProvider extends BaseSmsProvider<SmsProviderCode.Mitake> {
         super(provider);
     }
 
-    #parseSendSmsResponse(raw: string): SendSmsResponseData {
+    #parseResponse(raw: string): ResponseData {
         const data: Record<string, string> = {};
         for (const line of raw.split(/\r?\n/)) {
             const trimmedLine = line.trim();
@@ -73,6 +74,34 @@ export class SmsMitakeProvider extends BaseSmsProvider<SmsProviderCode.Mitake> {
         );
     }
 
+    async getAccountBalance(signal?: AbortSignal) {
+        const response = await this.axiosInstance.post(
+            '/b2c/mtk/SmQuery',
+            {
+                password: this.config.password,
+                username: this.config.username,
+            },
+            {
+                headers: { 'content-type': 'application/x-www-form-urlencoded' },
+                responseType: 'text',
+                signal,
+                transformRequest: (data: Record<string, string>) => new URLSearchParams(data).toString(),
+            },
+        );
+
+        const parsedResponse = this.#parseResponse(String(response.data ?? ''));
+        const balance = PrecisionNumber.tryFrom(parsedResponse.accountPoint, 6);
+        if (!balance) {
+            throw new Error(
+                parsedResponse.message
+                ?? (parsedResponse.statusCode ? apiErrorResponseCodeToMessageMap[parsedResponse.statusCode] : undefined)
+                ?? `回應格式錯誤：${parsedResponse.raw}`,
+            );
+        }
+
+        return balance.toString();
+    }
+
     async sendSms(smsSendRecord: SmsSendRecord, signal?: AbortSignal) {
         if (signal?.aborted) throw new SmsProviderError('Delivery cancelled before SMS call', 'not-accepted', true);
 
@@ -104,7 +133,7 @@ export class SmsMitakeProvider extends BaseSmsProvider<SmsProviderCode.Mitake> {
             }
         }
 
-        const parsedResponse = this.#parseSendSmsResponse(String(response?.data ?? ''));
+        const parsedResponse = this.#parseResponse(String(response?.data ?? ''));
         if (!parsedResponse.statusCode) {
             if (responseError) throw this.#deliveryFailure(responseError);
             throw new SmsProviderError(`回應格式錯誤：${parsedResponse.raw}`, 'unknown');

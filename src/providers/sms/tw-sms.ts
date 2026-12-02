@@ -1,3 +1,4 @@
+import { PrecisionNumber } from '@kikiutils/shared/classes/precision-number';
 import { getErrorMessage } from '@kikiutils/shared/general';
 import type { AxiosResponse } from 'axios';
 import { isAxiosError } from 'axios';
@@ -9,6 +10,11 @@ import { BaseSmsProvider } from './base';
 import { SmsProviderError } from './error';
 
 import type { LeanedSmsProvider } from './';
+
+interface GetBalanceResponseData {
+    code?: string;
+    point?: number | string;
+}
 
 interface SendSmsResponseData {
     code?: string;
@@ -69,6 +75,34 @@ export class SmsTwSmsProvider extends BaseSmsProvider<SmsProviderCode.TwSms> {
             responseStatus === 429,
             { cause: error },
         );
+    }
+
+    override async getAccountBalance(signal?: AbortSignal) {
+        const response = await this.axiosInstance.post<GetBalanceResponseData | undefined>(
+            '/json/sms_query.php',
+            {},
+            {
+                params: {
+                    checkpoint: 'Y',
+                    password: this.config.password,
+                    username: this.config.username,
+                },
+                signal,
+            },
+        );
+
+        const responseCode = response.data?.code;
+        if (responseCode !== '00000') {
+            throw new Error(
+                responseCode
+                    ? apiErrorResponseCodeToMessageMap[responseCode] ?? `查詢失敗：${responseCode}`
+                    : '回應格式錯誤',
+            );
+        }
+
+        const balance = PrecisionNumber.tryFrom(response.data?.point, 6);
+        if (!balance) throw new Error('回應格式錯誤');
+        return balance.toString();
     }
 
     override async sendSms(smsSendRecord: SmsSendRecord, signal?: AbortSignal) {
