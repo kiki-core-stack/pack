@@ -43,7 +43,7 @@ const allowedUpdateOperators = new Set([
  * Field values must be strings; undefined is treated as unset.
  *
  * `verify<Field>` throws when the field was not selected by the query. On a successful match with outdated hash
- * parameters, it rehashes with the new parameters and writes it back (failures are only logged).
+ * parameters, it rehashes with the new parameters and writes it back if `_id` was selected (failures are only logged).
  */
 export function registerMongooseSchemaArgon2HashFieldHandlers<DocType, M>(schema: Schema<DocType, M>, fields: string[]) {
     function hasAnyField(value: unknown) {
@@ -153,12 +153,15 @@ export function registerMongooseSchemaArgon2HashFieldHandlers<DocType, M>(schema
                 const hashed: unknown = this.get(field);
                 if (typeof hashed !== 'string') throw new TypeError(`Argon2 hash field ${field} is not selected`);
                 if (!await verifyPasswordWithArgon2(hashed, input)) return false;
-                if (isArgon2PasswordHashOutdated(hashed)) {
+                // Without a selected `_id`, `ignoreUndefined` would drop it from the filter and the update could hit
+                // another document with the same hash, so the rehash is skipped.
+                const id: unknown = this._id;
+                if (id !== undefined && isArgon2PasswordHashOutdated(hashed)) {
                     // Only while the stored hash is still the verified one: a rehash finishing after a concurrent
                     // change of the field must not write the old value back.
                     await (this.constructor as Model<unknown>).updateOne(
                         {
-                            _id: this._id,
+                            _id: id,
                             [field]: hashed,
                         },
                         { $set: { [field]: input } },
