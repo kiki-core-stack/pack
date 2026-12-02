@@ -5,10 +5,13 @@ import type {
 } from '@kikiutils/mongoose/types';
 import type { Context } from 'hono';
 import type {
+    MongooseUpdateQueryOptions,
     ProjectionType,
     QueryFilter,
     QueryOptions,
     Schema,
+    UpdateQuery,
+    UpdateWriteOpResult,
 } from 'mongoose';
 
 import * as apiErrors from '../api-errors';
@@ -22,6 +25,16 @@ declare module '@kikiutils/mongoose/types' {
             projection?: null | ProjectionType<RawDocType>,
             options?: null | QueryOptions<RawDocType>,
         ) => Promise<BaseMongooseHydratedDocument<RawDocType, InstanceMethodsAndOverrides, QueryHelpers>>;
+
+        /**
+         * Succeeds when the document matches even if nothing changed.
+         */
+        updateByRouteIdOrThrowNotFoundError: (
+            ctx: Context,
+            update: UpdateQuery<RawDocType>,
+            filter?: QueryFilter<RawDocType>,
+            options?: MongooseUpdateQueryOptions<RawDocType> | null,
+        ) => Promise<UpdateWriteOpResult>;
     }
 }
 
@@ -53,6 +66,30 @@ addBeforeMongooseModelBuildHook(
 
                 if (!document) throwApiError(apiErrors.common.notFound);
                 return document;
+            },
+        );
+
+        schema.static(
+            'updateByRouteIdOrThrowNotFoundError',
+            async function (
+                ctx: Context,
+                update: UpdateQuery<DocType>,
+                filter?: QueryFilter<DocType>,
+                options?: MongooseUpdateQueryOptions<DocType> | null,
+            ) {
+                const id = ctx.req.param('id');
+                if (!id) throwApiError(apiErrors.common.notFound);
+                const result = await this.updateOne(
+                    {
+                        ...filter || {},
+                        _id: id,
+                    },
+                    update,
+                    options,
+                );
+
+                if (!result.matchedCount) throwApiError(apiErrors.common.notFound);
+                return result;
             },
         );
     },
