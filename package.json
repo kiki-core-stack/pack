@@ -26,6 +26,7 @@
       "default": null
     },
     "./libs/file": "./src/libs/file/index.ts",
+    "./libs/provider": "./src/libs/provider/index.ts",
     "./libs/storages/files": "./src/libs/storages/files/index.ts",
     "./libs/zod": "./src/libs/zod/index.ts",
     "./libs/zod/backend": "./src/libs/zod/backend/index.ts",
@@ -73,6 +74,7 @@
     "./libs/codegen/_internals/write-generated-file": null,
     "./libs/file/index": null,
     "./libs/platform/_internals/config": null,
+    "./libs/provider/index": null,
     "./libs/storages/files/index": null,
     "./libs/zod/backend/index": null,
     "./libs/zod/index": null,
