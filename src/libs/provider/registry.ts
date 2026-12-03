@@ -1,3 +1,4 @@
+import type { Types } from 'mongoose';
 import type { Promisable } from 'type-fest';
 
 import { ProviderError } from './errors/provider-error';
@@ -10,26 +11,19 @@ interface ProviderInstance {
 
 interface ProviderRegistryOptions<P extends ProviderSource, I extends ProviderInstance> {
     classes: Partial<Record<P['code'], ProviderClass<P, I>>>;
-    /**
-     * Instances are reused per key; instances holding per-document state (such as the provider id) must include `_id`.
-     *
-     * @defaultValue `provider.cacheKey`
-     */
-    getKey?: (provider: P) => string;
 }
 
 interface ProviderSource {
+    _id: Types.ObjectId;
     cacheKey: string;
     code: number;
 }
 
 /**
- * Instances of outdated configs stay cached until `closeAll`; configs change rarely, so the cache is not bounded.
+ * Instances are keyed by document and config, so a recreated provider never reuses an instance that captured the old
+ * id. Instances of outdated configs stay cached until `closeAll`; configs change rarely, so the cache is not bounded.
  */
-export function createProviderRegistry<P extends ProviderSource, I extends ProviderInstance>({
-    classes,
-    getKey = (provider) => provider.cacheKey,
-}: ProviderRegistryOptions<P, I>) {
+export function createProviderRegistry<P extends ProviderSource, I extends ProviderInstance>({ classes }: ProviderRegistryOptions<P, I>) {
     const instances = new Map<string, I>();
     return {
         async closeAll() {
@@ -39,7 +33,7 @@ export function createProviderRegistry<P extends ProviderSource, I extends Provi
             if (errors.length) throw new AggregateError(errors, 'Provider cleanup failed');
         },
         get(provider: P) {
-            const key = getKey(provider);
+            const key = `${provider._id.toHexString()}:${provider.cacheKey}`;
             let instance = instances.get(key);
             if (instance) return instance;
             const InstanceClass = classes[provider.code as P['code']];
