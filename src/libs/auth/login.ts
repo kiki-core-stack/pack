@@ -13,7 +13,8 @@ import {
     deleteAuthChallenge,
     getAuthChallenge,
 } from './challenge';
-import { AuthError } from './error';
+import { AuthError } from './errors/auth-error';
+import { AuthRateLimitError } from './errors/rate-limit-error';
 import { recordAuthEvent } from './event';
 import {
     recordAuthFailure,
@@ -32,7 +33,6 @@ import {
     listAuthSecondFactors,
 } from './principal-setting';
 import {
-    AuthRateLimitError,
     clearAuthAttempts,
     consumeAuthAttempt,
 } from './rate-limit';

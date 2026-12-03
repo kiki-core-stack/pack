@@ -7,7 +7,7 @@ import type {
 import { getEnumNumberValues } from '@kikiutils/shared/enum';
 import { Schema } from 'mongoose';
 
-import { SmsSendRecordStatus } from '../../constants/sms';
+import { SendRecordStatus } from '../../constants/send-record';
 import * as mongooseRefSchemas from '../../schemas/mongoose/refs';
 import type { SmartDataToBaseMongooseDocType } from '../../types/data';
 import type { SmsSendRecordData } from '../../types/data/sms';
@@ -23,7 +23,7 @@ const schema = new Schema<SmsSendRecord, SmsSendRecordModel>({
     provider: mongooseRefSchemas.smsProvider().optional(),
     providerTransactionId: s.string().trim().optional(),
     sender: s.string().trim().optional(),
-    status: s.number().default(SmsSendRecordStatus.Pending).enum(getEnumNumberValues(SmsSendRecordStatus)).required(),
+    status: s.number().default(SendRecordStatus.Pending).enum(getEnumNumberValues(SendRecordStatus)).required(),
     to: s.string().trim().required(),
 });
 

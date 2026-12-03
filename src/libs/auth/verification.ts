@@ -5,7 +5,7 @@ import {
     createAuthChallenge,
 } from './challenge';
 import { createAuthCode } from './code';
-import { AuthError } from './error';
+import { AuthError } from './errors/auth-error';
 import {
     listAuthVerificationFactors,
     verifyAuthFactor,

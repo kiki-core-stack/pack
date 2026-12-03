@@ -22,7 +22,7 @@ import {
     consumeAuthChallenge,
     createAuthChallenge,
 } from '../challenge';
-import { AuthError } from '../error';
+import { AuthError } from '../errors/auth-error';
 import { getOrCreateAuthPrincipalSetting } from '../principal-setting';
 import type { AuthPrincipalSettingMutationOptions } from '../principal-setting';
 import type { AuthRealm } from '../realm';

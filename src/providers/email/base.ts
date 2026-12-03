@@ -18,5 +18,5 @@ export abstract class BaseEmailProvider<C extends EmailProviderCode> {
     }
 
     abstract close(): Promisable<void>;
-    abstract sendEmail(sendRecord: EmailSendRecord, signal?: AbortSignal): Promise<{ transactionId?: string }>;
+    abstract send(sendRecord: EmailSendRecord, signal?: AbortSignal): Promise<{ transactionId?: string }>;
 }

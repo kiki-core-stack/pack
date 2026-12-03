@@ -12,7 +12,7 @@ import {
     deleteAuthChallenge,
     getAuthChallenge,
 } from './challenge';
-import { AuthError } from './error';
+import { AuthError } from './errors/auth-error';
 import { recordAuthEvent } from './event';
 import {
     hasAuthPassword,

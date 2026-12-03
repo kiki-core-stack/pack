@@ -8,7 +8,8 @@ import type { AuthFactor } from '../../types/auth';
 import { verifyPasswordWithArgon2 } from '../password-argon2';
 
 import { verifyAuthCode } from './code';
-import { AuthError } from './error';
+import { AuthError } from './errors/auth-error';
+import { AuthRateLimitError } from './errors/rate-limit-error';
 import { recordAuthEvent } from './event';
 import { verifyAuthPasskeyAuthentication } from './passkey/server';
 import {
@@ -16,7 +17,6 @@ import {
     listAuthSecondFactors,
 } from './principal-setting';
 import {
-    AuthRateLimitError,
     clearAuthAttempts,
     consumeAuthPrincipalAttempt,
     recordAuthRateLimitAround,

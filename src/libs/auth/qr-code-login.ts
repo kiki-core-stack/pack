@@ -11,7 +11,7 @@ import type { AuthFactor } from '../../types/auth';
 import { generateRandomToken } from './_internals/crypto';
 import { authRedisKey } from './_internals/redis';
 import { assertAuthIpAccess } from './access';
-import { AuthError } from './error';
+import { AuthError } from './errors/auth-error';
 import {
     recordAuthEvent,
     truncateAuthUserAgent,

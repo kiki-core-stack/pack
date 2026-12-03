@@ -1,6 +1,6 @@
 import { checkPlatformIpAccessPolicy } from '../platform/ip-access-policy';
 
-import { AuthError } from './error';
+import { AuthError } from './errors/auth-error';
 import type { AuthRealm } from './realm';
 import { authenticateAuthSession } from './session';
 import type { AuthSessionRealm } from './session';

@@ -4,10 +4,11 @@ import type { AxiosResponse } from 'axios';
 import { isAxiosError } from 'axios';
 
 import type { SmsProviderCode } from '../../constants/sms';
+import { ProviderError } from '../../libs/provider/errors/provider-error';
+import { createProviderErrorFromHttpError } from '../../libs/provider/http-error';
 import type { SmsSendRecord } from '../../models/sms/send-record';
 
 import { BaseSmsProvider } from './base';
-import { SmsProviderError } from './error';
 
 import type { LeanedSmsProvider } from './';
 
@@ -62,51 +63,57 @@ export class SmsTwSmsProvider extends BaseSmsProvider<SmsProviderCode.TwSms> {
         super(provider);
     }
 
-    #deliveryFailure(error: unknown) {
-        const responseStatus = isAxiosError(error) ? error.response?.status : undefined;
-        const notAccepted = typeof responseStatus === 'number'
-          && responseStatus >= 400
-          && responseStatus < 500
-          && responseStatus !== 408;
-
-        return new SmsProviderError(
-            getErrorMessage(error),
-            notAccepted ? 'not-accepted' : 'unknown',
-            responseStatus === 429,
-            { cause: error },
-        );
-    }
-
     override async getAccountBalance(signal?: AbortSignal) {
-        const response = await this.axiosInstance.post<GetBalanceResponseData | undefined>(
-            '/json/sms_query.php',
-            {},
-            {
-                params: {
-                    checkpoint: 'Y',
-                    password: this.config.password,
-                    username: this.config.username,
+        let response: AxiosResponse<GetBalanceResponseData | undefined>;
+        try {
+            response = await this.axiosInstance.post<GetBalanceResponseData | undefined>(
+                '/json/sms_query.php',
+                {},
+                {
+                    params: {
+                        checkpoint: 'Y',
+                        password: this.config.password,
+                        username: this.config.username,
+                    },
+                    signal,
                 },
-                signal,
-            },
-        );
+            );
+        } catch (error) {
+            // A balance query does not make the provider act on anything.
+            throw new ProviderError(
+                getErrorMessage(error),
+                {
+                    cause: error,
+                    outcome: 'not-accepted',
+                },
+            );
+        }
 
         const responseCode = response.data?.code;
         if (responseCode !== '00000') {
-            throw new Error(
+            throw new ProviderError(
                 responseCode
                     ? apiErrorResponseCodeToMessageMap[responseCode] ?? `查詢失敗：${responseCode}`
                     : '回應格式錯誤',
+                { outcome: 'not-accepted' },
             );
         }
 
         const balance = PrecisionNumber.tryFrom(response.data?.point, 6);
-        if (!balance) throw new Error('回應格式錯誤');
+        if (!balance) throw new ProviderError('回應格式錯誤', { outcome: 'not-accepted' });
         return balance.toString();
     }
 
-    override async sendSms(smsSendRecord: SmsSendRecord, signal?: AbortSignal) {
-        if (signal?.aborted) throw new SmsProviderError('Delivery cancelled before SMS call', 'not-accepted', true);
+    override async send(smsSendRecord: SmsSendRecord, signal?: AbortSignal) {
+        if (signal?.aborted) {
+            throw new ProviderError(
+                'Delivery cancelled before SMS call',
+                {
+                    outcome: 'not-accepted',
+                    retryable: true,
+                },
+            );
+        }
 
         let response: AxiosResponse<SendSmsResponseData | undefined> | undefined;
         let responseError: unknown;
@@ -125,7 +132,7 @@ export class SmsTwSmsProvider extends BaseSmsProvider<SmsProviderCode.TwSms> {
                 },
             );
         } catch (error) {
-            if (!isAxiosError<SendSmsResponseData | undefined>(error) || !error.response) throw this.#deliveryFailure(error);
+            if (!isAxiosError<SendSmsResponseData | undefined>(error) || !error.response) throw createProviderErrorFromHttpError(error);
             else {
                 response = error.response;
                 responseError = error;
@@ -134,15 +141,17 @@ export class SmsTwSmsProvider extends BaseSmsProvider<SmsProviderCode.TwSms> {
 
         const responseCode = response?.data?.code;
         if (!responseCode) {
-            if (responseError) throw this.#deliveryFailure(responseError);
-            throw new SmsProviderError('回應格式錯誤', 'unknown');
+            if (responseError) throw createProviderErrorFromHttpError(responseError);
+            throw new ProviderError('回應格式錯誤', { outcome: 'unknown' });
         }
 
         if (responseCode !== '00000') {
-            throw new SmsProviderError(
+            throw new ProviderError(
                 apiErrorResponseCodeToMessageMap[responseCode] ?? `發送失敗：${responseCode}`,
-                'not-accepted',
-                retryableApiErrorResponseCodes.has(responseCode),
+                {
+                    outcome: 'not-accepted',
+                    retryable: retryableApiErrorResponseCodes.has(responseCode),
+                },
             );
         }
 

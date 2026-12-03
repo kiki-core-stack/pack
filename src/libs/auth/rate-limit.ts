@@ -5,7 +5,7 @@ import { AuthEventType } from '../../constants/auth';
 import type { AuthFactor } from '../../types/auth';
 
 import { authRedisKey } from './_internals/redis';
-import { AuthError } from './error';
+import { AuthRateLimitError } from './errors/rate-limit-error';
 import { recordAuthEvent } from './event';
 import type { AuthRealm } from './realm';
 import type { AuthRequestInfo } from './types';
@@ -50,20 +50,6 @@ const authRateLimits = {
         windowSeconds: 60,
     },
 } as const satisfies Record<string, { limit: number; windowSeconds: number }>;
-
-export class AuthRateLimitError extends AuthError {
-    /**
-     * Whether this is the first time the threshold is exceeded within this counting period; the event is recorded only
-     * this once, and later blocked requests are not written.
-     */
-    readonly first: boolean;
-
-    constructor(first: boolean) {
-        super('tooManyAttempts');
-        this.first = first;
-        this.name = 'AuthRateLimitError';
-    }
-}
 
 export async function clearAuthAttempts(realmName: string, kind: AuthAttemptKind, key: string) {
     await redisClient.del(toAttemptsKey(realmName, kind, key));

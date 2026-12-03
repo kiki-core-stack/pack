@@ -7,7 +7,8 @@ import {
     createAuthChallenge,
     getAuthChallenge,
 } from './challenge';
-import { AuthError } from './error';
+import { AuthError } from './errors/auth-error';
+import { AuthRateLimitError } from './errors/rate-limit-error';
 import { recordAuthEvent } from './event';
 import {
     hasAuthPassword,
@@ -18,7 +19,6 @@ import {
     hasAuthSecondFactor,
 } from './principal-setting';
 import {
-    AuthRateLimitError,
     clearAuthAttempts,
     consumeAuthAttempt,
     consumeAuthPrincipalAttempt,

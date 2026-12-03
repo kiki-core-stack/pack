@@ -12,7 +12,7 @@ import { logger } from '../_internals/logger';
 
 import { generateRandomToken } from './_internals/crypto';
 import { authRedisKey } from './_internals/redis';
-import { AuthError } from './error';
+import { AuthError } from './errors/auth-error';
 import {
     recordAuthEvent,
     truncateAuthUserAgent,

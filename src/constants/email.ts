@@ -1,5 +1,3 @@
-import { CommonStatus } from './';
-
 export enum EmailProviderCode {
     Smtp = 0,
 
@@ -12,12 +10,4 @@ export enum EmailSenderIdentityKey {
 
     // Values below 1000 are reserved for upstream shared base types.
     // Downstream projects must assign project-specific values starting at 1000.
-}
-
-export enum EmailSendRecordStatus {
-    DeliveryUnknown = CommonStatus.DeliveryStatusUnknown,
-    Failed = CommonStatus.Failed,
-    Pending = CommonStatus.Pending,
-    Processing = CommonStatus.Processing,
-    Succeeded = CommonStatus.Succeeded,
 }

@@ -3,10 +3,10 @@ import type { Mail } from 'nodemailer';
 import type * as SMTPTransport from 'nodemailer/lib/smtp-transport';
 
 import type { EmailProviderCode } from '../../constants/email';
+import { ProviderError } from '../../libs/provider/errors/provider-error';
 import type { EmailSendRecord } from '../../models/email/send-record';
 
 import { BaseEmailProvider } from './base';
-import { EmailProviderError } from './error';
 
 import type { LeanedEmailProvider } from './';
 
@@ -63,11 +63,13 @@ export class EmailSmtpProvider extends BaseEmailProvider<EmailProviderCode.Smtp>
         const invalidEnvelope = code === 'EENVELOPE' && details?.command === 'API';
         const notAccepted = rejectedSend || beforeDelivery || invalidEnvelope;
 
-        return new EmailProviderError(
+        return new ProviderError(
             details?.message ?? String(error),
-            notAccepted ? 'not-accepted' : 'unknown',
-            notAccepted && !invalidEnvelope && (negativeReply ? responseCode < 500 : code === 'EDNS'),
-            { cause: error },
+            {
+                cause: error,
+                outcome: notAccepted ? 'not-accepted' : 'unknown',
+                retryable: notAccepted && !invalidEnvelope && (negativeReply ? responseCode < 500 : code === 'EDNS'),
+            },
         );
     }
 
@@ -75,8 +77,17 @@ export class EmailSmtpProvider extends BaseEmailProvider<EmailProviderCode.Smtp>
         this.#transport.close();
     }
 
-    async sendEmail(sendRecord: EmailSendRecord, signal?: AbortSignal) {
-        if (signal?.aborted) throw new EmailProviderError('Delivery cancelled before SMTP call', 'not-accepted', true);
+    async send(sendRecord: EmailSendRecord, signal?: AbortSignal) {
+        if (signal?.aborted) {
+            throw new ProviderError(
+                'Delivery cancelled before SMTP call',
+                {
+                    outcome: 'not-accepted',
+                    retryable: true,
+                },
+            );
+        }
+
         try {
             // Once started, await the real SMTP outcome even if the queue lock is lost.
             // Do not close the transport early to simulate cancellation.
@@ -88,12 +99,12 @@ export class EmailSmtpProvider extends BaseEmailProvider<EmailProviderCode.Smtp>
             });
 
             if (!result.accepted.length) {
-                throw new EmailProviderError('SMTP returned no confirmed recipient acceptance', 'unknown');
+                throw new ProviderError('SMTP returned no confirmed recipient acceptance', { outcome: 'unknown' });
             }
 
             return { transactionId: result.messageId };
         } catch (error) {
-            throw error instanceof EmailProviderError ? error : this.#deliveryFailure(error);
+            throw error instanceof ProviderError ? error : this.#deliveryFailure(error);
         }
     }
 }

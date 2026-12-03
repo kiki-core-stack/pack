@@ -1,9 +1,7 @@
 import type { BaseMongooseModelData } from '@kikiutils/mongoose/types/data';
 
-import type {
-    EmailSenderIdentityKey,
-    EmailSendRecordStatus,
-} from '../../constants/email';
+import type { EmailSenderIdentityKey } from '../../constants/email';
+import type { SendRecordStatus } from '../../constants/send-record';
 import type { EmailProviderConfigVariant } from '../email';
 
 import type { WithAdminAuditData } from './';
@@ -32,7 +30,7 @@ export interface EmailSendRecordData extends BaseMongooseModelData {
     from: string;
     provider?: Partial<EmailProviderData>;
     providerTransactionId?: string;
-    status: EmailSendRecordStatus;
+    status: SendRecordStatus;
     subject: string;
     to: string;
 }

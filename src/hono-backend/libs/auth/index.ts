@@ -2,7 +2,7 @@ import type { Context } from 'hono';
 
 import { authVerificationHeaderName } from '../../../constants/auth';
 import { assertAuthIpAccess } from '../../../libs/auth/access';
-import { AuthError } from '../../../libs/auth/error';
+import { AuthError } from '../../../libs/auth/errors/auth-error';
 import { loginWithAuthExternalIdentity } from '../../../libs/auth/login';
 import type { AuthRealm } from '../../../libs/auth/realm';
 import {

@@ -1,4 +1,4 @@
-import type { AuthVerificationRequiredErrorData } from '../../types/api';
+import type { AuthVerificationRequiredErrorData } from '../../../types/api';
 
 export type AuthErrorCode =
   | 'challengeExpired'

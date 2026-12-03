@@ -16,8 +16,8 @@ import {
     objectValues,
 } from 'ts-extras';
 
-import { AuthError } from '../../libs/auth/error';
-import type { AuthErrorCode } from '../../libs/auth/error';
+import { AuthError } from '../../libs/auth/errors/auth-error';
+import type { AuthErrorCode } from '../../libs/auth/errors/auth-error';
 import * as z from '../../libs/zod';
 import type { Locale } from '../../types/i18n';
 import * as apiErrors from '../api-errors';

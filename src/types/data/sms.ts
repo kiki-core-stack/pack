@@ -1,6 +1,6 @@
 import type { BaseMongooseModelData } from '@kikiutils/mongoose/types/data';
 
-import type { SmsSendRecordStatus } from '../../constants/sms';
+import type { SendRecordStatus } from '../../constants/send-record';
 import type { SmsProviderConfigVariant } from '../sms';
 
 import type { WithAdminAuditData } from './';
@@ -24,6 +24,6 @@ export interface SmsSendRecordData extends BaseMongooseModelData {
     provider?: Partial<SmsProviderData>;
     providerTransactionId?: string;
     sender?: string;
-    status: SmsSendRecordStatus;
+    status: SendRecordStatus;
     to: string;
 }

@@ -4,7 +4,7 @@ import type {
     MiddlewareHandler,
 } from 'hono';
 
-import { AuthError } from '../../../../libs/auth/error';
+import { AuthError } from '../../../../libs/auth/errors/auth-error';
 import type { AuthRealm } from '../../../../libs/auth/realm';
 import type {
     AuthOperationContext,
