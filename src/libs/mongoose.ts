@@ -11,10 +11,8 @@ import type {
 } from 'mongoose';
 import {
     objectEntries,
-    objectHasOwn,
-    objectValues,
+    objectKeys,
 } from 'ts-extras';
-import type { UnknownRecord } from 'type-fest';
 
 import { logger } from './_internals/logger';
 import {
@@ -37,17 +35,54 @@ const allowedUpdateOperators = new Set([
  * Hashes the given top-level fields with argon2id on write and generates a `verify<Field>` document method for each
  * field.
  *
- * Handles save, insertMany, update-style (top-level fields, `$set`, `$setOnInsert`) and replace-style operations;
- * writes that cannot be hashed safely (aggregation pipeline updates, bulkWrite, other update operators) throw when they
- * touch these fields, to avoid writing plaintext.
+ * The model hooks accept these fields on `save` (including `create`) and on ordinary `updateOne`/`findOneAndUpdate`
+ * operations. Update documents and operator operands must be plain objects. The hooks reject `insertMany`, `updateMany`,
+ * replacements, pipeline updates and upserts even when the fields are absent. Within `bulkWrite`, ordinary updates
+ * to other fields and deletes are allowed.
  * Field values must be strings; undefined is treated as unset.
  *
  * `verify<Field>` throws when the field was not selected by the query. On a successful match with outdated hash
  * parameters, it rehashes with the new parameters and writes it back if `_id` was selected (failures are only logged).
  */
 export function registerMongooseSchemaArgon2HashFieldHandlers<DocType, M>(schema: Schema<DocType, M>, fields: string[]) {
-    function hasAnyField(value: unknown) {
-        return isPlainObject(value) && fields.some((field) => objectHasOwn(value, field));
+    const fieldList = fields.join(', ');
+
+    function lock(operation: string): never {
+        throw new Error(`${operation} is not supported on models with Argon2 hash fields: ${fieldList}`);
+    }
+
+    function checkUpdatePath(path: string, operator: string) {
+        const dot = path.indexOf('.');
+        if (!fields.includes(dot === -1 ? path : path.slice(0, dot))) return false;
+        if (dot === -1 && allowedUpdateOperators.has(operator)) return true;
+        throw new Error(`Update operator ${operator} cannot write Argon2 hash fields: ${fieldList}`);
+    }
+
+    /**
+     * Rejects update operators other than the allowed ones that touch the fields. Returns whether the update writes the
+     * fields through an allowed operator.
+     */
+    function checkUpdate(update: unknown) {
+        if (!isPlainObject(update)) lock('Non-plain update');
+        let writesField = false;
+        for (const [key, value] of objectEntries(update)) {
+            if (!key.startsWith('$')) {
+                writesField = checkUpdatePath(key, '$set') || writesField;
+                continue;
+            }
+
+            if (!isPlainObject(value)) lock(`Non-plain ${key} operand`);
+            for (const path of objectKeys(value)) {
+                writesField = checkUpdatePath(path, key) || writesField;
+                if (key === '$rename') {
+                    const target: unknown = value[path];
+                    if (typeof target !== 'string') lock('Non-string $rename target');
+                    checkUpdatePath(target, key);
+                }
+            }
+        }
+
+        return writesField;
     }
 
     async function hashFields(target: unknown) {
@@ -73,75 +108,41 @@ export function registerMongooseSchemaArgon2HashFieldHandlers<DocType, M>(schema
     );
 
     schema.pre(
-        'insertMany',
-        async (docs: unknown[]) => {
-            for (const doc of docs) await hashFields(doc);
-        },
-    );
-
-    schema.pre(
         [
             'findOneAndUpdate',
-            'updateMany',
             'updateOne',
         ],
         async function (this: Query<unknown, unknown>) {
+            if (this.getOptions().upsert) lock('Upsert');
             const update = this.getUpdate();
-            if (!update) return;
-            if (Array.isArray(update)) {
-                for (const stage of update) {
-                    for (const [operator, spec] of objectEntries(stage)) {
-                        if (operator === '$replaceRoot' || operator === '$replaceWith' || hasAnyField(spec)) {
-                            throw new Error(`Aggregation pipeline updates cannot write Argon2 hash fields: ${fields.join(', ')}`);
-                        }
-                    }
-                }
-
-                return;
-            }
-
-            for (const [key, value] of objectEntries(update)) {
-                if (!key.startsWith('$') || allowedUpdateOperators.has(key)) continue;
-                // The target field of `$rename` is in the value, not the key.
-                const writesField = key === '$rename'
-                    ? isPlainObject(value) && objectValues(value).some((target) => typeof target === 'string' && fields.includes(target))
-                    : hasAnyField(value);
-
-                if (writesField) throw new Error(`Update operator ${key} cannot write Argon2 hash fields: ${fields.join(', ')}`);
-            }
-
+            if (Array.isArray(update)) lock('Aggregation pipeline update');
+            if (!update || !checkUpdate(update)) return;
             await hashFields(update);
             await hashFields(update.$set);
             await hashFields(update.$setOnInsert);
         },
     );
 
+    schema.pre('insertMany', () => lock('insertMany'));
+    schema.pre('updateMany', () => lock('updateMany'));
     schema.pre(
         [
             'findOneAndReplace',
             'replaceOne',
         ],
-        async function (this: Query<unknown, unknown>) {
-            await hashFields(this.getUpdate());
-        },
+        () => lock('Replace'),
     );
 
     schema.pre(
         'bulkWrite',
         (operations: AnyBulkWriteOperation[]) => {
             for (const operation of operations) {
-                const [operationData] = objectValues(operation) as UnknownRecord[];
-                const writes = [
-                    operationData?.document,
-                    operationData?.replacement,
-                    ...[operationData?.update].flat(),
-                ];
-
-                const touchesField = writes.some(
-                    (write) => hasAnyField(write) || (isPlainObject(write) && objectValues(write).some(hasAnyField)),
-                );
-
-                if (touchesField) throw new Error(`bulkWrite cannot write Argon2 hash fields: ${fields.join(', ')}`);
+                if ('insertOne' in operation || 'replaceOne' in operation) lock('bulkWrite insertOne or replaceOne');
+                const write = 'updateOne' in operation ? operation.updateOne : 'updateMany' in operation ? operation.updateMany : undefined;
+                if (!write) continue;
+                if (write.upsert) lock('bulkWrite upsert');
+                if (Array.isArray(write.update)) lock('bulkWrite aggregation pipeline update');
+                if (checkUpdate(write.update)) throw new Error(`bulkWrite cannot write Argon2 hash fields: ${fieldList}`);
             }
         },
     );
