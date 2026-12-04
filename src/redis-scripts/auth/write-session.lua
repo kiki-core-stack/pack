@@ -8,11 +8,8 @@ if KEYS[4] and redis.call("EXISTS", KEYS[4]) == 0 then
     return -1
 end
 
-if ARGV[6] then
-    local stored = redis.call("GET", KEYS[1])
-    if stored ~= ARGV[6] then
-        return stored or 0
-    end
+if ARGV[6] and redis.call("GET", KEYS[1]) ~= ARGV[6] then
+    return 0
 end
 
 redis.call("SET", KEYS[1], ARGV[2], "EX", ARGV[3])

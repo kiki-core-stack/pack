@@ -58,7 +58,7 @@ export interface CreatedAuthSession {
 }
 
 const advanceGeneration = createRedisScriptRunner<number>(redisClient, redisScripts.auth.advanceSessionGeneration);
-const writeSession = createRedisScriptRunner<number | string>(redisClient, redisScripts.auth.writeSession);
+const writeSession = createRedisScriptRunner<number>(redisClient, redisScripts.auth.writeSession);
 const principalActiveMarkTtlSeconds = 60;
 const principalIdPattern = /^[\da-f]{24}$/;
 const restrictedSessionTtlSeconds = 900;
@@ -428,7 +428,7 @@ export async function touchAuthSession(realm: Pick<AuthRealm, 'getConfig' | 'nam
     storedSession.idleTimeoutSeconds = config.session.idleTimeoutSeconds;
     storedSession.lastActiveAt = now;
     const remainingSeconds = getSessionRemainingSeconds(storedSession, config, now);
-    const writeIfCurrent = async (previous: string) => await writeSession(
+    await writeSession(
         [
             toSessionKey(realm, principalId, id),
             toPrincipalSessionsKey(realm, principalId, session.generation),
@@ -440,16 +440,9 @@ export async function touchAuthSession(realm: Pick<AuthRealm, 'getConfig' | 'nam
             remainingSeconds,
             remainingSeconds,
             session.generation,
-            previous,
+            expected,
         ],
     );
-
-    const current = await writeIfCurrent(expected);
-    // Callers can supply an equivalent session with a different property order. Retry against its stored bytes
-    // only if the last activity time still matches.
-    if (typeof current === 'string' && (JSON.parse(current) as StoredAuthSession).lastActiveAt === session.lastActiveAt) {
-        await writeIfCurrent(current);
-    }
 }
 
 /**
