@@ -1,6 +1,5 @@
 import type { RegistrationResponseJSON } from '@simplewebauthn/server';
 import type { Context } from 'hono';
-import { createFactory } from 'hono/factory';
 
 import {
     AuthEventType,
@@ -10,7 +9,6 @@ import { recordAuthEvent } from '../../../../libs/auth/event';
 import { createAuthPasskeyRegistrationOptions } from '../../../../libs/auth/passkey/server';
 import { changeAuthPassword } from '../../../../libs/auth/password';
 import {
-    listAuthSessions,
     revokeAuthSession,
     revokeOtherAuthSessions,
     upgradeRestrictedAuthSession,
@@ -32,21 +30,20 @@ import { strongPasswordSchema } from '../../../../schemas/password';
 import type { AuthFactor } from '../../../../types/auth';
 import * as apiErrors from '../../../api-errors';
 import { throwApiError } from '../../api/error';
-import { apiValidator } from '../../api/validator';
 import {
     createApiSuccessResponse,
     deleteAuthSessionCookie,
     setAuthSessionCookie,
 } from '../_internals/context';
 import {
+    authJson,
     defineAuthRoute,
     idSchema,
-    toAuthSessionData,
+    listAuthSessionData,
     webauthnResponseSchema,
 } from '../_internals/route';
 import type { AuthRoutesContext } from '../_internals/route';
 
-const { createHandlers } = createFactory();
 const passkeyNameSchema = z.string().trim().min(1).max(64);
 
 export function createAuthSecurityRoutes<P extends AuthPrincipal>({
@@ -84,68 +81,58 @@ export function createAuthSecurityRoutes<P extends AuthPrincipal>({
     return {
         changePassword: defineAuthRoute(
             {},
-            ...createHandlers(
-                apiValidator(
-                    'json',
-                    z.object({
-                        currentPassword: z.string().min(1).max(1024).optional(),
-                        newPassword: realm.newPasswordSchema ?? strongPasswordSchema,
-                    }),
-                ),
-                async (ctx) => {
-                    const session = getSession(ctx);
-                    const data = ctx.req.valid('json');
-                    await changeAuthPassword(
-                        realm,
-                        await getPrincipal(ctx),
-                        session.id,
-                        data.currentPassword,
-                        data.newPassword,
-                        getRequest(ctx),
-                        async () => await assertVerification(ctx, authVerificationOperations.changePassword),
-                    );
+            authJson({
+                currentPassword: z.string().min(1).max(1024).optional(),
+                newPassword: realm.newPasswordSchema ?? strongPasswordSchema,
+            }),
+            async (ctx) => {
+                const session = getSession(ctx);
+                const data = ctx.req.valid('json');
+                await changeAuthPassword(
+                    realm,
+                    await getPrincipal(ctx),
+                    session.id,
+                    data.currentPassword,
+                    data.newPassword,
+                    getRequest(ctx),
+                    async () => await assertVerification(ctx, authVerificationOperations.changePassword),
+                );
 
-                    // Every session is revoked, this one included.
-                    deleteAuthSessionCookie(ctx, realm);
-                    return createApiSuccessResponse(ctx);
-                },
-            ),
+                // Every session is revoked, this one included.
+                deleteAuthSessionCookie(ctx, realm);
+                return createApiSuccessResponse(ctx);
+            },
         ),
         confirmTotpSetup: defineAuthRoute(
             { allowRestrictedSession: true },
-            ...createHandlers(
-                apiValidator(
-                    'json',
-                    z.object({
-                        challengeId: idSchema,
-                        code: z.string().trim().min(1).max(16),
-                    }),
-                ),
-                async (ctx) => {
-                    const data = ctx.req.valid('json');
-                    const result = await confirmAuthTotpSetup(
-                        realm,
-                        getSession(ctx),
-                        data.challengeId,
-                        data.code,
-                        getOperationContext(ctx),
-                    );
+            authJson({
+                challengeId: idSchema,
+                code: z.string().trim().min(1).max(16),
+            }),
+            async (ctx) => {
+                const data = ctx.req.valid('json');
+                const result = await confirmAuthTotpSetup(
+                    realm,
+                    getSession(ctx),
+                    data.challengeId,
+                    data.code,
+                    getOperationContext(ctx),
+                );
 
-                    await upgradeRestrictedSession(ctx, 'totp');
-                    return createApiSuccessResponse(ctx, result);
-                },
-            ),
+                await upgradeRestrictedSession(ctx, 'totp');
+                return createApiSuccessResponse(ctx, result);
+            },
         ),
         getOverview: defineAuthRoute(
             { allowRestrictedSession: true },
-            async (ctx: Context) => createApiSuccessResponse(
+            async (ctx) => createApiSuccessResponse(
                 ctx,
                 await getAuthSecurityOverview(realm, getSession(ctx).principalId, { forSelf: true }),
             ),
         ),
         getPasskeyRegistrationOptions: defineAuthRoute(
             { allowRestrictedSession: true },
-            async (ctx: Context) => createApiSuccessResponse(
+            async (ctx) => createApiSuccessResponse(
                 ctx,
                 await createAuthPasskeyRegistrationOptions(
                     realm,
@@ -157,21 +144,14 @@ export function createAuthSecurityRoutes<P extends AuthPrincipal>({
         ),
         listSessions: defineAuthRoute(
             {},
-            async (ctx: Context) => {
+            async (ctx) => {
                 const session = getSession(ctx);
-                const sessions = await listAuthSessions(realm, session.principalId);
-                return createApiSuccessResponse(
-                    ctx,
-                    {
-                        count: sessions.length,
-                        list: sessions.map((item) => toAuthSessionData(item, session.id)),
-                    },
-                );
+                return createApiSuccessResponse(ctx, await listAuthSessionData(realm, session.principalId, session.id));
             },
         ),
         regenerateRecoveryCodes: defineAuthRoute(
             {},
-            async (ctx: Context) => createApiSuccessResponse(
+            async (ctx) => createApiSuccessResponse(
                 ctx,
                 {
                     recoveryCodes: await regenerateAuthRecoveryCodes(
@@ -185,37 +165,32 @@ export function createAuthSecurityRoutes<P extends AuthPrincipal>({
         ),
         registerPasskey: defineAuthRoute(
             { allowRestrictedSession: true },
-            ...createHandlers(
-                apiValidator(
-                    'json',
-                    z.object({
-                        challengeId: idSchema,
-                        name: passkeyNameSchema,
-                        response: webauthnResponseSchema,
-                    }),
-                ),
-                async (ctx) => {
-                    const data = ctx.req.valid('json');
-                    const result = await registerAuthPasskey(
-                        realm,
-                        getSession(ctx),
-                        data.challengeId,
-                        data.response as unknown as RegistrationResponseJSON,
-                        data.name,
-                        getOperationContext(ctx),
-                    );
+            authJson({
+                challengeId: idSchema,
+                name: passkeyNameSchema,
+                response: webauthnResponseSchema,
+            }),
+            async (ctx) => {
+                const data = ctx.req.valid('json');
+                const result = await registerAuthPasskey(
+                    realm,
+                    getSession(ctx),
+                    data.challengeId,
+                    data.response as unknown as RegistrationResponseJSON,
+                    data.name,
+                    getOperationContext(ctx),
+                );
 
-                    await upgradeRestrictedSession(ctx, 'passkey');
-                    return createApiSuccessResponse(ctx, result);
-                },
-            ),
+                await upgradeRestrictedSession(ctx, 'passkey');
+                return createApiSuccessResponse(ctx, result);
+            },
         ),
         /**
          * Expects the route param `id`: the passkey's credential ID.
          */
         removePasskey: defineAuthRoute(
             {},
-            async (ctx: Context) => {
+            async (ctx) => {
                 const removed = await removeAuthPasskey(
                     realm,
                     getSession(ctx).principalId,
@@ -230,7 +205,7 @@ export function createAuthSecurityRoutes<P extends AuthPrincipal>({
         ),
         removeTotp: defineAuthRoute(
             {},
-            async (ctx: Context) => {
+            async (ctx) => {
                 const removed = await removeAuthTotp(
                     realm,
                     getSession(ctx).principalId,
@@ -247,24 +222,22 @@ export function createAuthSecurityRoutes<P extends AuthPrincipal>({
          */
         renamePasskey: defineAuthRoute(
             {},
-            ...createHandlers(
-                apiValidator('json', z.object({ name: passkeyNameSchema })),
-                async (ctx) => {
-                    const renamed = await renameAuthPasskey(
-                        realm,
-                        getSession(ctx).principalId,
-                        ctx.req.param('id') ?? '',
-                        ctx.req.valid('json').name,
-                    );
+            authJson({ name: passkeyNameSchema }),
+            async (ctx) => {
+                const renamed = await renameAuthPasskey(
+                    realm,
+                    getSession(ctx).principalId,
+                    ctx.req.param('id') ?? '',
+                    ctx.req.valid('json').name,
+                );
 
-                    if (!renamed) throwApiError(apiErrors.common.notFound);
-                    return createApiSuccessResponse(ctx);
-                },
-            ),
+                if (!renamed) throwApiError(apiErrors.common.notFound);
+                return createApiSuccessResponse(ctx);
+            },
         ),
         revokeOtherSessions: defineAuthRoute(
             {},
-            async (ctx: Context) => {
+            async (ctx) => {
                 await revokeOtherAuthSessions(realm, getSession(ctx), getRequest(ctx));
                 return createApiSuccessResponse(ctx);
             },
@@ -274,7 +247,7 @@ export function createAuthSecurityRoutes<P extends AuthPrincipal>({
          */
         revokeSession: defineAuthRoute(
             {},
-            async (ctx: Context) => {
+            async (ctx) => {
                 const session = getSession(ctx);
                 const sessionId = ctx.req.param('id') ?? '';
                 if (!await revokeAuthSession(realm, session.principalId, sessionId)) {
@@ -297,26 +270,24 @@ export function createAuthSecurityRoutes<P extends AuthPrincipal>({
         ),
         setTwoFactorEnabled: defineAuthRoute(
             {},
-            ...createHandlers(
-                apiValidator('json', z.object({ enabled: z.boolean() })),
-                async (ctx) => {
-                    const { enabled } = ctx.req.valid('json');
-                    await setAuthTwoFactorEnabled(
-                        realm,
-                        getSession(ctx).principalId,
-                        enabled,
-                        getOperationContext(ctx),
-                        // Only disabling weakens the account, so only that needs a verification.
-                        enabled ? undefined : verifyBeforeWrite(ctx, authVerificationOperations.disableTwoFactor),
-                    );
+            authJson({ enabled: z.boolean() }),
+            async (ctx) => {
+                const { enabled } = ctx.req.valid('json');
+                await setAuthTwoFactorEnabled(
+                    realm,
+                    getSession(ctx).principalId,
+                    enabled,
+                    getOperationContext(ctx),
+                    // Only disabling weakens the account, so only that needs a verification.
+                    enabled ? undefined : verifyBeforeWrite(ctx, authVerificationOperations.disableTwoFactor),
+                );
 
-                    return createApiSuccessResponse(ctx);
-                },
-            ),
+                return createApiSuccessResponse(ctx);
+            },
         ),
         startTotpSetup: defineAuthRoute(
             { allowRestrictedSession: true },
-            async (ctx: Context) => createApiSuccessResponse(
+            async (ctx) => createApiSuccessResponse(
                 ctx,
                 await startAuthTotpSetup(
                     realm,

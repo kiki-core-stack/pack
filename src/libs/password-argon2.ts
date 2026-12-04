@@ -30,16 +30,10 @@ const argon2Semaphore = new Semaphore(
 );
 
 const argon2HashParamsPattern = /^\$argon2id\$v=\d+\$m=(\d+),t=(\d+),p=\d+\$/;
-let missingPasswordHash: Promise<string> | undefined;
-
-async function getMissingPasswordHash() {
-    missingPasswordHash ??= hashPasswordWithArgon2('missing-password').catch((error: unknown) => {
-        missingPasswordHash = undefined;
-        throw error;
-    });
-
-    return await missingPasswordHash;
-}
+// A valid PHC encoding makes even the first missing-account check pay for exactly one verification.
+// Only the cost parameters matter: a missing hash always returns false.
+const missingPasswordHash = `$argon2id$v=19$m=${argon2HashOptions.memoryCost},t=${argon2HashOptions.timeCost},p=1`
+  + '$9684zkYnd2ToYHwE/wS8K+hH/Zm+hSbzRWcf6AXzCFI$hfw4nohxDBMNfFTP6NR85Owp5omvKaVAIfJqB1AqKbg';
 
 export async function hashPasswordWithArgon2(password: string) {
     // Bun converts non-string values to strings before hashing (e.g. null becomes "null"), so they must be rejected
@@ -63,9 +57,8 @@ export function isArgon2PasswordHashOutdated(hashed: string) {
  * Returns false when the hash format is invalid.
  */
 export async function verifyPasswordWithArgon2(hashed: string | undefined, input: string) {
-    const targetHash = hashed ?? await getMissingPasswordHash();
     const verified = await withArgon2Semaphore(
-        async () => await Bun.password.verify(input, targetHash, argon2HashOptions.algorithm).catch(() => false),
+        async () => await Bun.password.verify(input, hashed ?? missingPasswordHash, argon2HashOptions.algorithm).catch(() => false),
     );
 
     return hashed !== undefined && verified;

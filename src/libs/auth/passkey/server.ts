@@ -50,6 +50,13 @@ interface AuthPasskeyChallenge {
 
 export const maxAuthPasskeysPerPrincipal = 10;
 
+async function consumePasskeyChallenge(realmName: string, id: string, purpose: AuthPasskeyChallengePurpose) {
+    const challenge = await consumeAuthChallenge<AuthPasskeyChallenge>(realmName, 'webauthn', id);
+    if (!challenge) throw new AuthError('challengeExpired');
+    if (challenge.purpose !== purpose) throw new AuthError('passkeyVerificationFailed');
+    return challenge;
+}
+
 /**
  * Generates options for passkey verification. Login does not bind an account and lets the client choose a discoverable
  * credential; other purposes bind the account and allow only credentials that account has bound.
@@ -62,12 +69,7 @@ export async function createAuthPasskeyAuthenticationOptions(
     const webauthn = getRealmWebauthn(realm);
     if (purpose !== 'login' && !setting?.passkeys.length) throw new AuthError('passkeyVerificationFailed');
     const options = await generateAuthenticationOptions({
-        allowCredentials: purpose === 'login'
-            ? []
-            : setting!.passkeys.map((passkey) => ({
-                id: passkey.credentialId,
-                transports: passkey.transports as AuthenticatorTransport[],
-            })),
+        allowCredentials: purpose === 'login' ? [] : setting!.passkeys.map(toCredentialDescriptor),
         rpID: webauthn.rpId,
         userVerification: 'required',
     });
@@ -103,10 +105,7 @@ export async function createAuthPasskeyRegistrationOptions<P extends AuthPrincip
             residentKey: 'required',
             userVerification: 'required',
         },
-        excludeCredentials: setting.passkeys.map((passkey) => ({
-            id: passkey.credentialId,
-            transports: passkey.transports as AuthenticatorTransport[],
-        })),
+        excludeCredentials: setting.passkeys.map(toCredentialDescriptor),
         rpID: webauthn.rpId,
         rpName: realm.displayName,
         userDisplayName: displayName,
@@ -152,6 +151,13 @@ function getRealmWebauthn(realm: Pick<AuthRealm, 'webauthn'>) {
     return realm.webauthn;
 }
 
+function toCredentialDescriptor(passkey: AuthPrincipalSettingPasskey) {
+    return {
+        id: passkey.credentialId,
+        transports: passkey.transports as AuthenticatorTransport[],
+    };
+}
+
 /**
  * Verifies a passkey and returns the credential used. The challenge is read-and-delete and cannot be reused even on
  * failure.
@@ -164,11 +170,9 @@ export async function verifyAuthPasskeyAuthentication(
     response: AuthenticationResponseJSON,
 ) {
     const webauthn = getRealmWebauthn(realm);
-    const challenge = await consumeAuthChallenge<AuthPasskeyChallenge>(realm.name, 'webauthn', challengeId);
-    if (!challenge) throw new AuthError('challengeExpired');
+    const challenge = await consumePasskeyChallenge(realm.name, challengeId, purpose);
     if (
-        challenge.purpose !== purpose
-        || (purpose === 'login' ? challenge.principalId !== undefined : challenge.principalId !== setting.principalId.toString())
+        challenge.principalId !== (purpose === 'login' ? undefined : setting.principalId.toString())
         || (response.response.userHandle !== undefined && response.response.userHandle !== setting.webauthnUserHandle)
     ) throw new AuthError('passkeyVerificationFailed');
 
@@ -237,13 +241,8 @@ export async function verifyAuthPasskeyRegistration(
     name: string,
 ): Promise<AuthPrincipalSettingPasskey> {
     const webauthn = getRealmWebauthn(realm);
-    const challenge = await consumeAuthChallenge<AuthPasskeyChallenge>(realm.name, 'webauthn', challengeId);
-    if (!challenge) throw new AuthError('challengeExpired');
-    if (
-        challenge.purpose !== 'registration'
-        || challenge.principalId !== principalId
-        || challenge.sessionId !== sessionId
-    ) throw new AuthError('passkeyVerificationFailed');
+    const challenge = await consumePasskeyChallenge(realm.name, challengeId, 'registration');
+    if (challenge.principalId !== principalId || challenge.sessionId !== sessionId) throw new AuthError('passkeyVerificationFailed');
 
     try {
         const verification = await verifyRegistrationResponse({

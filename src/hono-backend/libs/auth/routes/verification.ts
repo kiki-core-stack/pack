@@ -1,6 +1,3 @@
-import type { Context } from 'hono';
-import { createFactory } from 'hono/factory';
-
 import { createAuthPasskeyAuthenticationOptions } from '../../../../libs/auth/passkey/server';
 import { findAuthPrincipalSetting } from '../../../../libs/auth/principal-setting';
 import type { AuthPrincipal } from '../../../../libs/auth/types';
@@ -9,16 +6,15 @@ import {
     sendAuthVerificationCode,
 } from '../../../../libs/auth/verification';
 import * as z from '../../../../libs/zod/backend';
-import { apiValidator } from '../../api/validator';
 import { createApiSuccessResponse } from '../_internals/context';
 import {
+    authJson,
     codeSchema,
     defineAuthRoute,
     secondFactorProofSchema,
 } from '../_internals/route';
 import type { AuthRoutesContext } from '../_internals/route';
 
-const { createHandlers } = createFactory();
 const verificationProofSchema = z.discriminatedUnion(
     'factor',
     [
@@ -45,34 +41,29 @@ export function createAuthVerificationRoutes<P extends AuthPrincipal>({
     return {
         create: defineAuthRoute(
             {},
-            ...createHandlers(
-                apiValidator(
-                    'json',
-                    z.object({
-                        operation: z.string().min(1).max(256),
-                        proof: verificationProofSchema,
-                    }),
-                ),
-                async (ctx) => {
-                    const data = ctx.req.valid('json');
-                    return createApiSuccessResponse(
-                        ctx,
-                        {
-                            grant: await createAuthVerificationGrant(
-                                realm,
-                                getSession(ctx),
-                                data.operation,
-                                data.proof as Parameters<typeof createAuthVerificationGrant>[3],
-                                getRequest(ctx),
-                            ),
-                        },
-                    );
-                },
-            ),
+            authJson({
+                operation: z.string().min(1).max(256),
+                proof: verificationProofSchema,
+            }),
+            async (ctx) => {
+                const data = ctx.req.valid('json');
+                return createApiSuccessResponse(
+                    ctx,
+                    {
+                        grant: await createAuthVerificationGrant(
+                            realm,
+                            getSession(ctx),
+                            data.operation,
+                            data.proof as Parameters<typeof createAuthVerificationGrant>[3],
+                            getRequest(ctx),
+                        ),
+                    },
+                );
+            },
         ),
         getPasskeyOptions: defineAuthRoute(
             {},
-            async (ctx: Context) => createApiSuccessResponse(
+            async (ctx) => createApiSuccessResponse(
                 ctx,
                 await createAuthPasskeyAuthenticationOptions(
                     realm,
@@ -86,7 +77,7 @@ export function createAuthVerificationRoutes<P extends AuthPrincipal>({
          */
         sendCode: defineAuthRoute(
             {},
-            async (ctx: Context) => createApiSuccessResponse(
+            async (ctx) => createApiSuccessResponse(
                 ctx,
                 await sendAuthVerificationCode(realm, getSession(ctx)),
             ),

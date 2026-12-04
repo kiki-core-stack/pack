@@ -1,4 +1,5 @@
 import type { Context } from 'hono';
+import { getCookie } from 'hono/cookie';
 
 import { authVerificationHeaderName } from '../../../constants/auth';
 import { assertAuthIpAccess } from '../../../libs/auth/access';
@@ -23,7 +24,6 @@ import {
     applyAuthLoginOutcome,
     deleteAuthSessionCookie,
     getAuthRequestInfo,
-    getAuthSessionToken,
 } from './_internals/context';
 import { createAuthRoutes } from './routes';
 import { createAuthManagementRoutes } from './routes/management';
@@ -61,7 +61,7 @@ export function createHonoAuth<P extends AuthPrincipal>(realm: AuthRealm<P>, opt
      */
     async function authenticate(ctx: Context, meta: AuthRouteMeta = {}) {
         const request = getAuthRequestInfo(ctx, options);
-        const token = getAuthSessionToken(ctx, realm);
+        const token = getCookie(ctx, realm.cookieName);
         let session: AuthSession | undefined;
         if (token) {
             session = await authenticateAuthSession(realm, token);

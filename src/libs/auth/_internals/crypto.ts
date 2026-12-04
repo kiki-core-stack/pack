@@ -10,19 +10,21 @@ export const generateRandomBase32 = customRandom(base32Alphabet, 32, randomBytes
 export function decodeBase32(value: string) {
     let bits = 0;
     let bitCount = 0;
-    const bytes: number[] = [];
-    for (const char of value.replace(/=+$/, '').toUpperCase()) {
+    const encoded = value.replace(/=+$/, '').toUpperCase();
+    const bytes = Buffer.alloc(Math.floor(encoded.length * 5 / 8));
+    let offset = 0;
+    for (const char of encoded) {
         const index = base32Alphabet.indexOf(char);
         if (index === -1) throw new Error('Invalid base32 value');
         bits = bits << 5 | index;
         bitCount += 5;
         if (bitCount >= 8) {
             bitCount -= 8;
-            bytes.push(bits >>> bitCount & 0xFF);
+            bytes[offset++] = bits >>> bitCount & 0xFF;
         }
     }
 
-    return Buffer.from(bytes);
+    return bytes;
 }
 
 export function generateRandomToken(byteLength = 32) {

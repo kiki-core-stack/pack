@@ -1,22 +1,17 @@
-import { createFactory } from 'hono/factory';
-
 import {
     completeAuthPasswordReset,
     requestAuthPasswordReset,
 } from '../../../../libs/auth/password';
 import type { AuthPrincipal } from '../../../../libs/auth/types';
-import * as z from '../../../../libs/zod/backend';
 import { strongPasswordSchema } from '../../../../schemas/password';
-import { apiValidator } from '../../api/validator';
 import { createApiSuccessResponse } from '../_internals/context';
 import {
     accountSchema,
+    authJson,
     defineAuthRoute,
     idSchema,
 } from '../_internals/route';
 import type { AuthRoutesContext } from '../_internals/route';
-
-const { createHandlers } = createFactory();
 
 /**
  * Resetting a forgotten password without logging in, for realms with a messenger: request a token for an account,
@@ -26,33 +21,26 @@ export function createAuthPasswordResetRoutes<P extends AuthPrincipal>({ getRequ
     return {
         complete: defineAuthRoute(
             { noLoginRequired: true },
-            ...createHandlers(
-                apiValidator(
-                    'json',
-                    z.object({
-                        newPassword: realm.newPasswordSchema ?? strongPasswordSchema,
-                        token: idSchema,
-                    }),
-                ),
-                async (ctx) => {
-                    const data = ctx.req.valid('json');
-                    await completeAuthPasswordReset(realm, data.token, data.newPassword, getRequest(ctx));
-                    return createApiSuccessResponse(ctx);
-                },
-            ),
+            authJson({
+                newPassword: realm.newPasswordSchema ?? strongPasswordSchema,
+                token: idSchema,
+            }),
+            async (ctx) => {
+                const data = ctx.req.valid('json');
+                await completeAuthPasswordReset(realm, data.token, data.newPassword, getRequest(ctx));
+                return createApiSuccessResponse(ctx);
+            },
         ),
         /**
          * Responds the same whether or not the account exists.
          */
         request: defineAuthRoute(
             { noLoginRequired: true },
-            ...createHandlers(
-                apiValidator('json', z.object({ account: accountSchema })),
-                async (ctx) => {
-                    await requestAuthPasswordReset(realm, ctx.req.valid('json').account, getRequest(ctx));
-                    return createApiSuccessResponse(ctx);
-                },
-            ),
+            authJson({ account: accountSchema }),
+            async (ctx) => {
+                await requestAuthPasswordReset(realm, ctx.req.valid('json').account, getRequest(ctx));
+                return createApiSuccessResponse(ctx);
+            },
         ),
     };
 }

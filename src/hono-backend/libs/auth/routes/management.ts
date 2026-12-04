@@ -1,5 +1,4 @@
 import type { Context } from 'hono';
-import { createFactory } from 'hono/factory';
 import type { Promisable } from 'type-fest';
 
 import {
@@ -9,7 +8,6 @@ import {
 import { recordAuthEvent } from '../../../../libs/auth/event';
 import type { AuthRealm } from '../../../../libs/auth/realm';
 import {
-    listAuthSessions,
     revokeAllAuthSessions,
     revokeAuthSession,
 } from '../../../../libs/auth/session';
@@ -26,14 +24,14 @@ import * as z from '../../../../libs/zod/backend';
 import * as apiErrors from '../../../api-errors';
 import type { HonoAuthOptions } from '../../../types/auth';
 import { throwApiError } from '../../api/error';
-import { apiValidator } from '../../api/validator';
 import {
     createApiSuccessResponse,
     getAuthRequestInfo,
 } from '../_internals/context';
 import {
+    authJson,
     defineAuthRoute,
-    toAuthSessionData,
+    listAuthSessionData,
 } from '../_internals/route';
 
 export interface AuthManagementRoutesOptions {
@@ -54,8 +52,6 @@ export interface AuthManagementRoutesOptions {
      */
     getTargetPrincipalId?: (ctx: Context) => Promisable<string>;
 }
-
-const { createHandlers } = createFactory();
 
 /**
  * Routes for managing the accounts of a realm: their sessions and two-factor state. The actor may belong to another
@@ -83,27 +79,18 @@ export function createAuthManagementRoutes<P extends AuthPrincipal>(
     return {
         getSecurityOverview: defineAuthRoute(
             {},
-            async (ctx: Context) => createApiSuccessResponse(
+            async (ctx) => createApiSuccessResponse(
                 ctx,
                 await getAuthSecurityOverview(realm, await getTargetPrincipalId(ctx)),
             ),
         ),
         listSessions: defineAuthRoute(
             {},
-            async (ctx: Context) => {
-                const sessions = await listAuthSessions(realm, await getTargetPrincipalId(ctx));
-                return createApiSuccessResponse(
-                    ctx,
-                    {
-                        count: sessions.length,
-                        list: sessions.map((session) => toAuthSessionData(session)),
-                    },
-                );
-            },
+            async (ctx) => createApiSuccessResponse(ctx, await listAuthSessionData(realm, await getTargetPrincipalId(ctx))),
         ),
         resetTwoFactor: defineAuthRoute(
             {},
-            async (ctx: Context) => {
+            async (ctx) => {
                 // The target is resolved first, so an unmanageable target does not use up a verification grant.
                 const principalId = await getTargetPrincipalId(ctx);
                 await managementOptions.assertActorVerification(ctx, authVerificationOperations.manageTwoFactor);
@@ -113,7 +100,7 @@ export function createAuthManagementRoutes<P extends AuthPrincipal>(
         ),
         revokeAllSessions: defineAuthRoute(
             {},
-            async (ctx: Context) => {
+            async (ctx) => {
                 const principalId = await getTargetPrincipalId(ctx);
                 const sessionIds = await revokeAllAuthSessions(realm, principalId);
                 await recordAuthEvent(
@@ -134,7 +121,7 @@ export function createAuthManagementRoutes<P extends AuthPrincipal>(
          */
         revokeSession: defineAuthRoute(
             {},
-            async (ctx: Context) => {
+            async (ctx) => {
                 const principalId = await getTargetPrincipalId(ctx);
                 const sessionId = ctx.req.param('sessionId') ?? '';
                 if (!await revokeAuthSession(realm, principalId, sessionId)) throwApiError(apiErrors.common.notFound);
@@ -153,23 +140,21 @@ export function createAuthManagementRoutes<P extends AuthPrincipal>(
         ),
         setTwoFactorEnforced: defineAuthRoute(
             {},
-            ...createHandlers(
-                apiValidator('json', z.object({ enforced: z.boolean() })),
-                async (ctx) => {
-                    const { enforced } = ctx.req.valid('json');
-                    const principalId = await getTargetPrincipalId(ctx);
-                    // Only removing the enforcement weakens the account, so only that needs a verification.
-                    if (!enforced) {
-                        await managementOptions.assertActorVerification(
-                            ctx,
-                            authVerificationOperations.manageTwoFactor,
-                        );
-                    }
+            authJson({ enforced: z.boolean() }),
+            async (ctx) => {
+                const { enforced } = ctx.req.valid('json');
+                const principalId = await getTargetPrincipalId(ctx);
+                // Only removing the enforcement weakens the account, so only that needs a verification.
+                if (!enforced) {
+                    await managementOptions.assertActorVerification(
+                        ctx,
+                        authVerificationOperations.manageTwoFactor,
+                    );
+                }
 
-                    await setAuthTwoFactorEnforced(realm, principalId, enforced, getOperationContext(ctx));
-                    return createApiSuccessResponse(ctx);
-                },
-            ),
+                await setAuthTwoFactorEnforced(realm, principalId, enforced, getOperationContext(ctx));
+                return createApiSuccessResponse(ctx);
+            },
         ),
     };
 }

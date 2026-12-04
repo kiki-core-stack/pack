@@ -82,8 +82,7 @@ export async function completeAuthSecondFactorLogin<P extends AuthPrincipal>(
     proof: Exclude<AuthFactorProof, { factor: 'code' | 'password' }>,
     request: AuthRequestInfo,
 ): Promise<AuthLoginOutcome> {
-    const challenge = await getAuthChallenge<SecondFactorChallenge>(realm.name, 'secondFactor', challengeId);
-    if (!challenge) throw new AuthError('challengeExpired');
+    const challenge = await readSecondFactorChallenge(realm, challengeId);
     const principal = await realm.findActivePrincipalById(challenge.principalId);
     if (!principal) throw new AuthError('invalidCredentials');
 
@@ -115,13 +114,10 @@ async function continueAuthLogin(
     request: AuthRequestInfo,
 ): Promise<AuthLoginOutcome> {
     const setting = await findAuthPrincipalSetting(realm, principalId);
-    if (!await isAuthTwoFactorRequired(realm, setting)) {
-        return await issueAuthSession(realm, principalId, generation, [firstFactor], request);
-    }
-
-    const factors = listAuthSecondFactors(realm, setting);
-    if (!factors.length) {
-        return await issueAuthSession(realm, principalId, generation, [firstFactor], request, true);
+    const required = await isAuthTwoFactorRequired(realm, setting);
+    const factors = required ? listAuthSecondFactors(realm, setting) : undefined;
+    if (!factors?.length) {
+        return await issueAuthSession(realm, principalId, generation, [firstFactor], request, required);
     }
 
     await assertAuthIpAccess(realm, request, principalId);
@@ -144,9 +140,7 @@ async function continueAuthLogin(
  * Reads the account bound to the login second-step challenge, e.g. to generate passkey options for the second factor.
  */
 export async function getAuthSecondFactorChallengePrincipalId(realm: Pick<AuthRealm, 'name'>, challengeId: string) {
-    const challenge = await getAuthChallenge<SecondFactorChallenge>(realm.name, 'secondFactor', challengeId);
-    if (!challenge) throw new AuthError('challengeExpired');
-    return challenge.principalId;
+    return (await readSecondFactorChallenge(realm, challengeId)).principalId;
 }
 
 async function issueAuthSession(
@@ -272,12 +266,9 @@ export async function loginWithAuthPassword<P extends AuthPrincipal>(
     // the generation, then reload the account.
     // Otherwise, if the password is changed and all sessions kicked between loading and reading the generation, the old
     // password could still obtain a session of the new generation.
-    const identifiedPrincipal = await realm.findPrincipalByIdentifier(identifier);
-    const generation = identifiedPrincipal
-        ? await readAuthSessionGeneration(realm, identifiedPrincipal._id.toString())
-        : 0;
-
-    const principal = identifiedPrincipal && await realm.findPrincipalById(identifiedPrincipal._id.toString());
+    const identifiedId = (await realm.findPrincipalByIdentifier(identifier))?._id.toString();
+    const generation = identifiedId ? await readAuthSessionGeneration(realm, identifiedId) : 0;
+    const principal = identifiedId ? await realm.findPrincipalById(identifiedId) : null;
     const passwordVerified = principal
         ? await verifyAuthPrincipalPassword(realm, principal, password)
         : await verifyPasswordWithArgon2(undefined, password);
@@ -301,4 +292,10 @@ export async function loginWithAuthPassword<P extends AuthPrincipal>(
     const principalId = principal._id.toString();
     await clearAuthAttempts(realm.name, 'passwordByIdentifierAndIp', identifierAndIp);
     return await continueAuthLogin(realm, principalId, generation, 'password', request);
+}
+
+async function readSecondFactorChallenge(realm: Pick<AuthRealm, 'name'>, id: string) {
+    const challenge = await getAuthChallenge<SecondFactorChallenge>(realm.name, 'secondFactor', id);
+    if (!challenge) throw new AuthError('challengeExpired');
+    return challenge;
 }

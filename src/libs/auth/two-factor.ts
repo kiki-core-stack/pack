@@ -260,10 +260,7 @@ export async function removeAuthPasskey(
         realm,
         principalId,
         (setting) => setting.passkeys.find((passkey) => passkey.credentialId === credentialId),
-        (setting) => ({
-            ...setting,
-            passkeys: setting.passkeys.filter((passkey) => passkey.credentialId !== credentialId),
-        }),
+        (setting) => !!setting.totp || (!!realm.webauthn && setting.passkeys.some((passkey) => passkey.credentialId !== credentialId)),
         { $pull: { passkeys: { credentialId } } },
         options,
     );
@@ -292,10 +289,7 @@ export async function removeAuthTotp(
         realm,
         principalId,
         (setting) => setting.totp,
-        (setting) => ({
-            ...setting,
-            totp: undefined,
-        }),
+        (setting) => !!realm.webauthn && setting.passkeys.length > 0,
         { $unset: { totp: 1 } },
         options,
     );
@@ -319,10 +313,10 @@ export async function removeAuthTotp(
  * automatically disables two-factor and invalidates the recovery codes.
  */
 async function removeSecondFactor<Factor>(
-    realm: Pick<AuthRealm, 'getConfig' | 'name' | 'webauthn'>,
+    realm: Pick<AuthRealm, 'getConfig' | 'name'>,
     principalId: string,
     findFactor: (setting: AuthPrincipalSetting) => Factor | undefined,
-    toSettingAfterRemoval: (setting: AuthPrincipalSetting) => AuthPrincipalSetting,
+    hasOtherFactor: (setting: AuthPrincipalSetting) => boolean,
     update: UpdateQuery<AuthPrincipalSetting>,
     options?: AuthPrincipalSettingMutationOptions,
 ) {
@@ -333,7 +327,7 @@ async function removeSecondFactor<Factor>(
         (setting) => {
             const factor = findFactor(setting);
             if (!factor) return { result: undefined };
-            const removesLastSecondFactor = !hasAuthSecondFactor(realm, toSettingAfterRemoval(setting));
+            const removesLastSecondFactor = !hasOtherFactor(setting);
             if (removesLastSecondFactor && (twoFactorRequired || setting.twoFactorEnforced)) {
                 throw new AuthError('twoFactorEnforced');
             }

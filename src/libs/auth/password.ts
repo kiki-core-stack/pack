@@ -123,7 +123,7 @@ export async function completeAuthPasswordReset<P extends AuthPrincipal>(
     request: AuthRequestInfo,
 ) {
     const challenge = await consumeAuthChallenge<PasswordResetChallenge>(realm.name, 'passwordReset', token);
-    if (!challenge || !await findPasswordResetPrincipal(realm, challenge)) throw new AuthError('challengeExpired');
+    if (!challenge || !await findPasswordResetPrincipal(realm, challenge.principalId, challenge.generation)) throw new AuthError('challengeExpired');
 
     // A request while not logged in was checked against the IP access policy only by scope; once the account is known,
     // the account's own policy must pass too.
@@ -137,10 +137,11 @@ export async function completeAuthPasswordReset<P extends AuthPrincipal>(
  */
 async function findPasswordResetPrincipal<P extends AuthPrincipal>(
     realm: AuthRealm<P>,
-    challenge: PasswordResetChallenge,
+    principalId: string,
+    generation: number,
 ) {
-    const principal = await realm.findActivePrincipalById(challenge.principalId);
-    if (principal && challenge.generation === await readAuthSessionGeneration(realm, challenge.principalId)) return principal;
+    const principal = await realm.findActivePrincipalById(principalId);
+    if (principal && generation === await readAuthSessionGeneration(realm, principalId)) return principal;
 }
 
 /**
@@ -150,7 +151,7 @@ async function findPasswordResetPrincipal<P extends AuthPrincipal>(
  */
 export async function getAuthPasswordResetPrincipal<P extends AuthPrincipal>(realm: AuthRealm<P>, token: string) {
     const challenge = await getAuthChallenge<PasswordResetChallenge>(realm.name, 'passwordReset', token);
-    return challenge && await findPasswordResetPrincipal(realm, challenge);
+    return challenge && await findPasswordResetPrincipal(realm, challenge.principalId, challenge.generation);
 }
 
 export function isAuthCurrentPasswordRequired<P extends AuthPrincipal>(realm: AuthRealm<P>, principal: P) {
@@ -176,13 +177,7 @@ async function overwriteAuthPassword<P extends AuthPrincipal>(
                 // The first kick advanced the token's generation once. A later kick invalidates retries.
                 const principal = expectedGeneration === undefined
                     ? await realm.findPrincipalById(principalId)
-                    : await findPasswordResetPrincipal(
-                        realm,
-                        {
-                            generation: expectedGeneration + 1,
-                            principalId,
-                        },
-                    );
+                    : await findPasswordResetPrincipal(realm, principalId, expectedGeneration + 1);
 
                 if (!principal) throw new AuthError(expectedGeneration === undefined ? 'invalidCredentials' : 'challengeExpired');
                 if (await setAuthPassword(realm, principal, password)) return;

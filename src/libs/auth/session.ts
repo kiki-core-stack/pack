@@ -114,11 +114,7 @@ export async function authenticateAuthSession(realm: AuthSessionRealm, token: st
         return;
     }
 
-    return {
-        ...stored,
-        id: sessionId,
-        principalId,
-    };
+    return toAuthSession(stored, sessionId, principalId);
 }
 
 export async function createAuthSession(
@@ -168,19 +164,16 @@ export async function createAuthSession(
     // Every concurrent login decides whom to kick by the same ordering, including itself: with concurrent logins only
     // the ones ranked first remain, rather than kicking each other so that all become invalid.
     const sessions = await listGenerationSessions(realm, input.principalId, input.generation, config);
-    if (config.maxSessions !== null) {
-        const excessSessions = sessions.slice(config.maxSessions);
-        for (const session of excessSessions) await revokeAuthSession(realm, input.principalId, session.id);
-        if (excessSessions.some((session) => session.id === sessionId)) throw new AuthError('sessionInvalid');
+    const limit = config.maxSessions;
+    if (limit !== null && sessions.length > limit) {
+        const excess = sortSessions(sessions).slice(limit);
+        for (const session of excess) await revokeAuthSession(realm, input.principalId, session.id);
+        if (excess.some((session) => session.id === sessionId)) throw new AuthError('sessionInvalid');
     }
 
     return {
         maxAgeSeconds,
-        session: {
-            ...storedSession,
-            id: sessionId,
-            principalId: input.principalId,
-        },
+        session: toAuthSession(storedSession, sessionId, input.principalId),
         token: `${input.principalId}.${sessionId}.${secret}`,
     };
 }
@@ -223,7 +216,7 @@ export async function listAuthSessions(realm: Pick<AuthRealm, 'getConfig' | 'nam
         readAuthSessionGeneration(realm, principalId),
     ]);
 
-    return await listGenerationSessions(realm, principalId, generation, config);
+    return sortSessions(await listGenerationSessions(realm, principalId, generation, config));
 }
 
 async function listGenerationSessions(realm: Pick<AuthRealm, 'name'>, principalId: string, generation: number, config: PlatformAuthConfig) {
@@ -240,13 +233,7 @@ async function listGenerationSessions(realm: Pick<AuthRealm, 'name'>, principalI
         const rawSession = rawSessions[index];
         const storedSession = rawSession ? JSON.parse(rawSession) as StoredAuthSession : undefined;
         if (!storedSession || getSessionRemainingSeconds(storedSession, config) <= 0) staleSessionIds.push(sessionId);
-        else {
-            sessions.push({
-                ...storedSession,
-                id: sessionId,
-                principalId,
-            });
-        }
+        else sessions.push(toAuthSession(storedSession, sessionId, principalId));
     });
 
     if (staleSessionIds.length) {
@@ -256,7 +243,7 @@ async function listGenerationSessions(realm: Pick<AuthRealm, 'name'>, principalI
         ]);
     }
 
-    return sessions.sort((a, b) => b.lastActiveAt - a.lastActiveAt || a.id.localeCompare(b.id));
+    return sessions;
 }
 
 async function notifySessionsRevoked(realm: Pick<AuthRealm, 'name' | 'onSessionsRevoked'>, principalId: string, sessionIds: string[]) {
@@ -361,9 +348,10 @@ async function revokeAuthSessionGeneration(
  */
 export async function revokeOtherAuthSessions(realm: Pick<AuthRealm, 'name' | 'onEvent' | 'onSessionsRevoked'>, session: AuthSession, request: AuthRequestInfo) {
     const principalSessionsKey = toPrincipalSessionsKey(realm, session.principalId, session.generation);
-    const sessionIds = await redisClient.smembers(principalSessionsKey);
-    if (!sessionIds.includes(session.id)) throw new AuthError('sessionInvalid');
-    const otherSessionIds = sessionIds.filter((sessionId) => sessionId !== session.id);
+    const otherSessionIds = await redisClient.smembers(principalSessionsKey);
+    const currentIndex = otherSessionIds.indexOf(session.id);
+    if (currentIndex === -1) throw new AuthError('sessionInvalid');
+    otherSessionIds.splice(currentIndex, 1);
     let count = 0;
     if (otherSessionIds.length) {
         count = await redisClient.del(
@@ -384,6 +372,18 @@ export async function revokeOtherAuthSessions(realm: Pick<AuthRealm, 'name' | 'o
             type: AuthEventType.OtherSessionsRevoked,
         },
     );
+}
+
+function sortSessions(sessions: AuthSession[]) {
+    return sessions.sort((a, b) => b.lastActiveAt - a.lastActiveAt || a.id.localeCompare(b.id));
+}
+
+function toAuthSession(stored: StoredAuthSession, id: string, principalId: string): AuthSession {
+    return {
+        ...stored,
+        id,
+        principalId,
+    };
 }
 
 function toPrincipalActiveKey(realm: Pick<AuthRealm, 'name'>, principalId: string) {

@@ -1,11 +1,14 @@
 import { EnhancedDate } from '@kikiutils/shared/classes/enhanced-date';
 import type {
     Context,
+    Env,
+    Input,
     MiddlewareHandler,
 } from 'hono';
 
 import { AuthError } from '../../../../libs/auth/errors/auth-error';
 import type { AuthRealm } from '../../../../libs/auth/realm';
+import { listAuthSessions } from '../../../../libs/auth/session';
 import type {
     AuthOperationContext,
     AuthPrincipal,
@@ -19,6 +22,7 @@ import type {
     AuthRouteMeta,
     HonoAuthOptions,
 } from '../../../types/auth';
+import { apiValidator } from '../../api/validator';
 
 import { getAuthRequestInfo } from './context';
 
@@ -67,6 +71,10 @@ export const secondFactorProofSchema = z.discriminatedUnion(
     ],
 );
 
+export function authJson<S extends z.ZodRawShape>(shape: S) {
+    return apiValidator('json', z.object(shape));
+}
+
 export function createAuthRoutesContext<P extends AuthPrincipal>(
     realm: AuthRealm<P>,
     options: HonoAuthOptions,
@@ -91,22 +99,26 @@ export function createAuthRoutesContext<P extends AuthPrincipal>(
     };
 }
 
-export function defineAuthRoute(meta: AuthRouteMeta, ...handlers: unknown[]): AuthRouteDefinition {
+export function defineAuthRoute<I extends Input>(meta: AuthRouteMeta, ...handlers: Array<MiddlewareHandler<Env, string, I>>): AuthRouteDefinition {
     return {
         handlers: handlers as MiddlewareHandler[],
         meta,
     };
 }
 
-export function toAuthSessionData(session: AuthSession, currentSessionId?: string): AuthSessionData {
+export async function listAuthSessionData(realm: Pick<AuthRealm, 'getConfig' | 'name'>, principalId: string, currentSessionId?: string) {
+    const sessions = await listAuthSessions(realm, principalId);
     return {
-        approvedBySessionId: session.approvedBySessionId,
-        createdAt: new EnhancedDate(session.createdAt).toISOString(),
-        current: session.id === currentSessionId,
-        factors: session.factors,
-        id: session.id,
-        ip: session.ip,
-        lastActiveAt: new EnhancedDate(session.lastActiveAt).toISOString(),
-        userAgent: session.userAgent,
+        count: sessions.length,
+        list: sessions.map((session): AuthSessionData => ({
+            approvedBySessionId: session.approvedBySessionId,
+            createdAt: new EnhancedDate(session.createdAt).toISOString(),
+            current: session.id === currentSessionId,
+            factors: session.factors,
+            id: session.id,
+            ip: session.ip,
+            lastActiveAt: new EnhancedDate(session.lastActiveAt).toISOString(),
+            userAgent: session.userAgent,
+        })),
     };
 }

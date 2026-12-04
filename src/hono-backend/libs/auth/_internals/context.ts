@@ -1,7 +1,6 @@
 import type { Context } from 'hono';
 import {
     deleteCookie,
-    getCookie,
     setCookie,
 } from 'hono/cookie';
 
@@ -57,10 +56,6 @@ export function getAuthRequestInfo(ctx: Context, options: HonoAuthOptions): Auth
     };
 }
 
-export function getAuthSessionToken(ctx: Context, realm: Pick<AuthRealm, 'cookieName'>) {
-    return getCookie(ctx, realm.cookieName);
-}
-
 /**
  * Sets the session issued by a login; logging in while already holding a valid session revokes that one.
  */
@@ -86,6 +81,4 @@ export function setAuthSessionCookie(ctx: Context, realm: Pick<AuthRealm, 'cooki
             secure: true,
         },
     );
-
-    ctx.header('cache-control', 'no-store');
 }

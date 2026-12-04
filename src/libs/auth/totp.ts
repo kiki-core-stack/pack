@@ -13,7 +13,7 @@ const totpDigits = 6;
 const totpPeriodSeconds = 30;
 
 export function generateAuthTotpSecret() {
-    return generateRandomBase32(32);
+    return generateRandomBase32();
 }
 
 /**
@@ -48,15 +48,14 @@ export function toAuthTotpUri(secret: string, issuer: string, accountName: strin
 export function verifyAuthTotpCode(secret: string, code: string, now = new EnhancedDate()) {
     if (!/^\d{6}$/.test(code)) return;
     const secretBuffer = decodeBase32(secret);
-    const currentStep = Math.floor(now.getUnixTime() / totpPeriodSeconds);
-    let matchedStep: number | undefined;
-    // Compare both time steps so the response time does not reveal which step matched.
-    for (const step of [
-        currentStep,
-        currentStep - 1,
-    ]) {
-        if (timingSafeEqualStrings(generateTotpCode(secretBuffer, step), code)) matchedStep ??= step;
+    try {
+        const currentStep = Math.floor(now.getUnixTime() / totpPeriodSeconds);
+        // Always compute both comparisons, including when the current code matches.
+        const current = timingSafeEqualStrings(generateTotpCode(secretBuffer, currentStep), code);
+        const previous = timingSafeEqualStrings(generateTotpCode(secretBuffer, currentStep - 1), code);
+        if (current) return currentStep;
+        if (previous) return currentStep - 1;
+    } finally {
+        secretBuffer.fill(0);
     }
-
-    return matchedStep;
 }

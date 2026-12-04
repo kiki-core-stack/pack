@@ -47,8 +47,7 @@ export async function consumeAuthVerificationGrant<P extends AuthPrincipal>(
         && grant.sessionId === session.id
     ) return;
 
-    const principal = await realm.findPrincipalById(session.principalId);
-    if (!principal) throw new AuthError('sessionInvalid');
+    const principal = await getSessionPrincipal(realm, session);
     throw new AuthError(
         'verificationRequired',
         {
@@ -76,8 +75,7 @@ export async function createAuthVerificationGrant<P extends AuthPrincipal>(
     proof: AuthFactorProof,
     request: AuthRequestInfo,
 ) {
-    const principal = await realm.findPrincipalById(session.principalId);
-    if (!principal) throw new AuthError('sessionInvalid');
+    const principal = await getSessionPrincipal(realm, session);
     await verifyAuthFactor(realm, principal, 'verification', proof, request);
     return await createAuthChallenge(
         realm.name,
@@ -90,6 +88,12 @@ export async function createAuthVerificationGrant<P extends AuthPrincipal>(
     );
 }
 
+async function getSessionPrincipal<P extends AuthPrincipal>(realm: AuthRealm<P>, session: AuthSession) {
+    const principal = await realm.findPrincipalById(session.principalId);
+    if (!principal) throw new AuthError('sessionInvalid');
+    return principal;
+}
+
 /**
  * Sends the verification code for high-risk operation verification. Throws `verificationCodeUnavailable` when the
  * verification code is not a factor available to this account, or when the account has no usable recipient address.
@@ -98,8 +102,7 @@ export async function sendAuthVerificationCode<P extends AuthPrincipal>(
     realm: AuthRealm<P>,
     session: AuthSession,
 ): Promise<AuthSentCodeData> {
-    const principal = await realm.findPrincipalById(session.principalId);
-    if (!principal) throw new AuthError('sessionInvalid');
+    const principal = await getSessionPrincipal(realm, session);
     const setting = await findAuthPrincipalSetting(realm, session.principalId);
     if (!realm.messenger || !listAuthVerificationFactors(realm, principal, setting).includes('code')) {
         throw new AuthError('verificationCodeUnavailable');
