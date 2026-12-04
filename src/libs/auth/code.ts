@@ -1,16 +1,13 @@
 import { randomInt } from 'node:crypto';
 
-import {
-    cryptoSha256,
-    timingSafeEqualStrings,
-} from '@kikiutils/shared/crypto-hash';
+import { cryptoSha256 } from '@kikiutils/shared/crypto-hash';
 
 import { redisClient } from '../../connections/redis';
 
 import { authRedisKey } from './_internals/redis';
 import {
-    clearAuthAttempts,
     consumeAuthAttempt,
+    consumeAuthCodeAttempt,
 } from './rate-limit';
 
 const authCodeTtlSeconds = 300;
@@ -57,21 +54,10 @@ function toCodeKey(realmName: string, purpose: string, subject: string) {
  * Once the threshold is exceeded, the current code is invalidated and `AuthRateLimitError` is thrown.
  */
 export async function verifyAuthCode(realmName: string, purpose: string, subject: string, code: string) {
-    const attemptsKey = toAttemptsKey(purpose, subject);
-    const codeKey = toCodeKey(realmName, purpose, subject);
-    try {
-        await consumeAuthAttempt(realmName, 'codeBySubject', attemptsKey);
-    } catch (error) {
-        await redisClient.del(codeKey);
-        throw error;
-    }
-
-    const storedHash = await redisClient.get(codeKey);
-    if (storedHash === null || !timingSafeEqualStrings(storedHash, hashCode(realmName, purpose, subject, code))) {
-        return false;
-    }
-
-    if (await redisClient.del(codeKey) !== 1) return false;
-    await clearAuthAttempts(realmName, 'codeBySubject', attemptsKey);
-    return true;
+    return await consumeAuthCodeAttempt(
+        realmName,
+        toAttemptsKey(purpose, subject),
+        toCodeKey(realmName, purpose, subject),
+        hashCode(realmName, purpose, subject, code),
+    );
 }

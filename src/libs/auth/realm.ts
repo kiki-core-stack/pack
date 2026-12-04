@@ -198,7 +198,8 @@ export function defineAuthRealm<P extends AuthPrincipal>(options: AuthRealmOptio
 
     // Fail at startup on a misconfigured encryption key instead of waiting until the first authenticator binding.
     getAuthSecretEncryptionKeys();
-    if (!URL.canParse(options.origin) || new URL(options.origin).origin !== options.origin) {
+    const origin = URL.parse(options.origin);
+    if (!origin || origin.origin !== options.origin) {
         throw new Error(`Invalid origin of auth realm ${options.name}: ${options.origin}`);
     }
 
@@ -212,7 +213,7 @@ export function defineAuthRealm<P extends AuthPrincipal>(options: AuthRealmOptio
         },
         findPrincipalById,
         getConfig: async () => (await getPlatformConfig(options.scope)).auth,
-        webauthn: options.webauthn && { rpId: new URL(options.origin).hostname },
+        webauthn: options.webauthn && { rpId: origin.hostname },
     };
 
     authRealmNames.add(realm.name);

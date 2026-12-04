@@ -1,11 +1,12 @@
-import { EnhancedDate } from '@kikiutils/shared/classes/enhanced-date';
 import {
     cryptoSha256,
     timingSafeEqualStrings,
 } from '@kikiutils/shared/crypto-hash';
+import { createRedisScriptRunner } from '@kikiutils/shared/redis/script-runner';
 
 import { redisClient } from '../../connections/redis';
 import { AuthEventType } from '../../constants/auth';
+import * as redisScripts from '../../redis-scripts';
 import type { AuthFactor } from '../../types/auth';
 import type { PlatformAuthConfig } from '../../types/platform';
 import { logger } from '../_internals/logger';
@@ -56,6 +57,8 @@ export interface CreatedAuthSession {
     token: string;
 }
 
+const advanceGeneration = createRedisScriptRunner<number>(redisClient, redisScripts.auth.advanceSessionGeneration);
+const writeSession = createRedisScriptRunner<number | string>(redisClient, redisScripts.auth.writeSession);
 const principalActiveMarkTtlSeconds = 60;
 const principalIdPattern = /^[\da-f]{24}$/;
 const restrictedSessionTtlSeconds = 900;
@@ -73,32 +76,15 @@ const tokenPartPattern = /^[\w-]{16,64}$/;
  * caller handles these according to use.
  */
 export async function authenticateAuthSession(realm: AuthSessionRealm, token: string): Promise<AuthSession | undefined> {
-    const authenticated = await authenticateAuthToken(realm, token);
-    if (!authenticated) return;
-    const { session } = authenticated;
-    if (!authenticated.principalActiveMarked && !await ensureAuthPrincipalActive(realm, session.principalId)) return;
-    if (session.restricted && hasAuthSecondFactor(realm, await findAuthPrincipalSetting(realm, session.principalId))) {
-        await revokeAuthSession(realm, session.principalId, session.id);
-        return;
-    }
-
-    return session;
-}
-
-/**
- * Compares the token's secret, generation and expiry. One Redis round trip reads the session, the generation counter
- * and the account-enabled marker (whether it was confirmed within the last 60 seconds).
- */
-async function authenticateAuthToken(realm: Pick<AuthRealm, 'getConfig' | 'name'>, token: string) {
     const [
         principalId,
         sessionId,
         secret,
-        ...rest
-    ] = token.split('.');
+        extra,
+    ] = token.split('.', 4);
 
     if (
-        rest.length
+        extra !== undefined
         || !principalId
         || !sessionId
         || !secret
@@ -111,25 +97,27 @@ async function authenticateAuthToken(realm: Pick<AuthRealm, 'getConfig' | 'name'
     const [
         rawSession,
         generation,
-        principalActiveMarked,
+        principalActive,
     ] = await Promise.all([
         redisClient.get(toSessionKey(realm, principalId, sessionId)),
         readAuthSessionGeneration(realm, principalId),
         redisClient.exists(toPrincipalActiveKey(realm, principalId)),
     ]);
 
-    if (rawSession === null) return;
-    const storedSession = JSON.parse(rawSession) as StoredAuthSession;
-    if (!timingSafeEqualStrings(storedSession.secretHash, cryptoSha256(secret))) return;
-    if (storedSession.generation !== generation) return;
-    if (getSessionRemainingSeconds(storedSession, await realm.getConfig()) <= 0) return;
+    if (!rawSession) return;
+    const stored = JSON.parse(rawSession) as StoredAuthSession;
+    if (stored.generation !== generation || !timingSafeEqualStrings(stored.secretHash, cryptoSha256(secret))) return;
+    if (getSessionRemainingSeconds(stored, await realm.getConfig()) <= 0) return;
+    if (!principalActive && !await ensureAuthPrincipalActive(realm, principalId)) return;
+    if (stored.restricted && hasAuthSecondFactor(realm, await findAuthPrincipalSetting(realm, principalId))) {
+        await revokeAuthSession(realm, principalId, sessionId);
+        return;
+    }
+
     return {
-        principalActiveMarked,
-        session: {
-            ...storedSession,
-            id: sessionId,
-            principalId,
-        },
+        ...stored,
+        id: sessionId,
+        principalId,
     };
 }
 
@@ -138,7 +126,7 @@ export async function createAuthSession(
     input: CreateAuthSessionInput,
 ): Promise<CreatedAuthSession> {
     const config = await realm.getConfig();
-    const now = EnhancedDate.now();
+    const now = Date.now();
     const secret = generateRandomToken();
     const sessionId = generateRandomToken(16);
     const storedSession: StoredAuthSession = {
@@ -154,22 +142,32 @@ export async function createAuthSession(
         userAgent: truncateAuthUserAgent(input.request.userAgent),
     };
 
-    const principalSessionsKey = toPrincipalSessionsKey(realm, input.principalId, input.generation);
-    await Promise.all([
-        redisClient.set(
-            toSessionKey(realm, input.principalId, sessionId),
+    const maxAgeSeconds = storedSession.restricted ? restrictedSessionTtlSeconds : config.session.absoluteTimeoutSeconds;
+    const keys = [
+        toSessionKey(realm, input.principalId, sessionId),
+        toPrincipalSessionsKey(realm, input.principalId, input.generation),
+        toSessionGenerationKey(realm, input.principalId),
+    ];
+
+    if (input.approvedBySessionId !== undefined) keys.push(toSessionKey(realm, input.principalId, input.approvedBySessionId));
+    const written = await writeSession(
+        keys,
+        [
+            sessionId,
             JSON.stringify(storedSession),
-            'EX',
-            getSessionRemainingSeconds(storedSession, config, now).toString(),
-        ),
-        redisClient.sadd(principalSessionsKey, sessionId),
-        redisClient.expire(principalSessionsKey, config.session.absoluteTimeoutSeconds),
-    ]);
+            getSessionRemainingSeconds(storedSession, config, now),
+            maxAgeSeconds,
+            input.generation,
+        ],
+    );
+
+    if (written === -1) throw new AuthError('qrCodeLoginExpired');
+    if (!written) throw new AuthError('sessionInvalid');
 
     // Tidy the index at login; when over the limit, kick the sessions ranked after the limit (least recently active).
     // Every concurrent login decides whom to kick by the same ordering, including itself: with concurrent logins only
     // the ones ranked first remain, rather than kicking each other so that all become invalid.
-    const sessions = await listAuthSessions(realm, input.principalId);
+    const sessions = await listGenerationSessions(realm, input.principalId, input.generation, config);
     if (config.maxSessions !== null) {
         const excessSessions = sessions.slice(config.maxSessions);
         for (const session of excessSessions) await revokeAuthSession(realm, input.principalId, session.id);
@@ -177,7 +175,7 @@ export async function createAuthSession(
     }
 
     return {
-        maxAgeSeconds: storedSession.restricted ? restrictedSessionTtlSeconds : config.session.absoluteTimeoutSeconds,
+        maxAgeSeconds,
         session: {
             ...storedSession,
             id: sessionId,
@@ -204,16 +202,15 @@ async function ensureAuthPrincipalActive(realm: Pick<AuthRealm, 'findActivePrinc
 /**
  * Seconds a session can still live under the current settings; 0 or less means expired.
  */
-function getSessionRemainingSeconds(session: StoredAuthSession, config: PlatformAuthConfig, now = EnhancedDate.now()) {
-    const createdAt = new EnhancedDate(session.createdAt);
+function getSessionRemainingSeconds(session: StoredAuthSession, config: PlatformAuthConfig, now = Date.now()) {
     const expiresAt = session.restricted
-        ? createdAt.addSeconds(restrictedSessionTtlSeconds)
-        : EnhancedDate.min([
-            createdAt.addSeconds(config.session.absoluteTimeoutSeconds),
-            new EnhancedDate(session.lastActiveAt).addSeconds(config.session.idleTimeoutSeconds),
-        ]);
+        ? session.createdAt + restrictedSessionTtlSeconds * 1000
+        : Math.min(
+            session.createdAt + config.session.absoluteTimeoutSeconds * 1000,
+            session.lastActiveAt + config.session.idleTimeoutSeconds * 1000,
+        );
 
-    return expiresAt.differenceInSeconds(now, { roundingMethod: 'ceil' });
+    return Math.ceil((expiresAt - now) / 1000);
 }
 
 /**
@@ -226,6 +223,10 @@ export async function listAuthSessions(realm: Pick<AuthRealm, 'getConfig' | 'nam
         readAuthSessionGeneration(realm, principalId),
     ]);
 
+    return await listGenerationSessions(realm, principalId, generation, config);
+}
+
+async function listGenerationSessions(realm: Pick<AuthRealm, 'name'>, principalId: string, generation: number, config: PlatformAuthConfig) {
     const principalSessionsKey = toPrincipalSessionsKey(realm, principalId, generation);
     const sessionIds = await redisClient.smembers(principalSessionsKey);
     if (!sessionIds.length) return [];
@@ -283,21 +284,13 @@ export async function readAuthSessionGeneration(realm: Pick<AuthRealm, 'name'>, 
  * clears the previous generation's sessions and index. Returns the IDs of the kicked sessions.
  */
 export async function revokeAllAuthSessions(realm: Pick<AuthRealm, 'name' | 'onSessionsRevoked'>, principalId: string) {
-    const generation = await redisClient.incr(toSessionGenerationKey(realm, principalId));
-    const previousPrincipalSessionsKey = toPrincipalSessionsKey(realm, principalId, generation - 1);
-    const sessionIds = await redisClient.smembers(previousPrincipalSessionsKey);
-    await redisClient.del(
-        previousPrincipalSessionsKey,
-        ...sessionIds.map((sessionId) => toSessionKey(realm, principalId, sessionId)),
-    );
-
-    await notifySessionsRevoked(realm, principalId, sessionIds);
-    return sessionIds;
+    return await revokeAuthSessionGeneration(realm, principalId);
 }
 
 /**
  * Kicks all sessions once before and once after a change that invalidates existing sessions (password change,
- * two-factor reset), and returns the result of the change.
+ * two-factor reset), and returns the result of the change. With `expectedGeneration`, the first kick only happens while
+ * the generation is still that value, otherwise `challengeExpired` is thrown and the change does not run.
  *
  * The change and the kick belong to the database and Redis respectively and cannot be committed together:
  * - Kick first: if the kick fails the change does not happen, so there is no state of "changed but existing sessions
@@ -309,8 +302,9 @@ export async function revokeAllAuthSessionsAround<T>(
     realm: Pick<AuthRealm, 'name' | 'onSessionsRevoked'>,
     principalId: string,
     change: () => Promise<T>,
+    expectedGeneration?: number,
 ) {
-    await revokeAllAuthSessions(realm, principalId);
+    await revokeAuthSessionGeneration(realm, principalId, expectedGeneration);
     try {
         return await change();
     } finally {
@@ -331,6 +325,28 @@ export async function revokeAuthSession(realm: Pick<AuthRealm, 'name' | 'onSessi
     if (deletedCount === 1) await notifySessionsRevoked(realm, principalId, [sessionId]);
     await redisClient.srem(toPrincipalSessionsKey(realm, principalId, generation), sessionId);
     return deletedCount === 1;
+}
+
+async function revokeAuthSessionGeneration(
+    realm: Pick<AuthRealm, 'name' | 'onSessionsRevoked'>,
+    principalId: string,
+    expectedGeneration?: number,
+) {
+    const key = toSessionGenerationKey(realm, principalId);
+    const generation = expectedGeneration === undefined
+        ? await redisClient.incr(key)
+        : await advanceGeneration([key], [expectedGeneration]);
+
+    if (generation === 0) throw new AuthError('challengeExpired');
+    const previousPrincipalSessionsKey = toPrincipalSessionsKey(realm, principalId, generation - 1);
+    const sessionIds = await redisClient.smembers(previousPrincipalSessionsKey);
+    await redisClient.del(
+        previousPrincipalSessionsKey,
+        ...sessionIds.map((sessionId) => toSessionKey(realm, principalId, sessionId)),
+    );
+
+    await notifySessionsRevoked(realm, principalId, sessionIds);
+    return sessionIds;
 }
 
 /**
@@ -390,35 +406,50 @@ function toSessionKey(realm: Pick<AuthRealm, 'name'>, principalId: string, sessi
  * Writes back the last activity time and TTL only when more than the threshold has passed since the last extension.
  * The idle timeout is the smaller of the current setting and the value used at the last write, so existing sessions are
  * still extended within their original lifetime after the setting is raised.
- * Updated with write-if-exists, so a kicked session is not written back.
+ * The write requires the same generation and last activity time, so a stale request cannot undo a kick or a newer touch.
  */
 export async function touchAuthSession(realm: Pick<AuthRealm, 'getConfig' | 'name'>, session: AuthSession) {
     if (session.restricted) return;
     const config = await realm.getConfig();
-    const now = EnhancedDate.now();
+    const now = Date.now();
     const thresholdSeconds = Math.min(
         300,
         Math.min(config.session.idleTimeoutSeconds, session.idleTimeoutSeconds) / 4,
     );
 
-    if (new EnhancedDate(session.lastActiveAt).addSeconds(thresholdSeconds).isAfter(now)) return;
+    if (session.lastActiveAt + thresholdSeconds * 1000 > now || getSessionRemainingSeconds(session, config, now) <= 0) return;
     const {
         id,
         principalId,
         ...storedSession
     } = session;
 
+    const expected = JSON.stringify(storedSession);
     storedSession.idleTimeoutSeconds = config.session.idleTimeoutSeconds;
     storedSession.lastActiveAt = now;
     const remainingSeconds = getSessionRemainingSeconds(storedSession, config, now);
-    if (remainingSeconds <= 0) return;
-    await redisClient.set(
-        toSessionKey(realm, principalId, id),
-        JSON.stringify(storedSession),
-        'XX',
-        'EX',
-        remainingSeconds.toString(),
+    const writeIfCurrent = async (previous: string) => await writeSession(
+        [
+            toSessionKey(realm, principalId, id),
+            toPrincipalSessionsKey(realm, principalId, session.generation),
+            toSessionGenerationKey(realm, principalId),
+        ],
+        [
+            id,
+            JSON.stringify(storedSession),
+            remainingSeconds,
+            remainingSeconds,
+            session.generation,
+            previous,
+        ],
     );
+
+    const current = await writeIfCurrent(expected);
+    // Callers can supply an equivalent session with a different property order. Retry against its stored bytes
+    // only if the last activity time still matches.
+    if (typeof current === 'string' && (JSON.parse(current) as StoredAuthSession).lastActiveAt === session.lastActiveAt) {
+        await writeIfCurrent(current);
+    }
 }
 
 /**

@@ -3,9 +3,11 @@ import {
     cryptoSha256,
     timingSafeEqualStrings,
 } from '@kikiutils/shared/crypto-hash';
+import { createRedisScriptRunner } from '@kikiutils/shared/redis/script-runner';
 
 import { redisClient } from '../../connections/redis';
 import { AuthEventType } from '../../constants/auth';
+import * as redisScripts from '../../redis-scripts';
 import type { AuthFactor } from '../../types/auth';
 
 import { generateRandomToken } from './_internals/crypto';
@@ -21,7 +23,6 @@ import type { AuthRealm } from './realm';
 import {
     createAuthSession,
     listAuthSessions,
-    readAuthSessionGeneration,
 } from './session';
 import type { CreatedAuthSession } from './session';
 import type {
@@ -52,6 +53,7 @@ interface QrCodeLoginRequest {
 }
 
 const qrCodeLoginTtlSeconds = 120;
+const decideOrClaim = createRedisScriptRunner<null | string>(redisClient, redisScripts.auth.qrCodeLogin);
 
 async function assertQrCodeLoginEnabled(realm: Pick<AuthRealm, 'getConfig'>) {
     if (!(await realm.getConfig()).qrCodeLoginEnabled) throw new AuthError('qrCodeLoginDisabled');
@@ -67,7 +69,7 @@ export async function createAuthQrCodeLogin(realm: Pick<AuthRealm, 'getConfig' |
     const pollSecret = generateRandomToken();
     const qrToken = generateRandomToken();
     await redisClient.set(
-        toRequestKey(realm, qrToken),
+        qrCodeLoginKeys(realm, qrToken)[0],
         JSON.stringify({
             createdAt: EnhancedDate.now(),
             ip: request.ip,
@@ -98,18 +100,17 @@ export async function decideAuthQrCodeLogin(
 ) {
     await assertQrCodeLoginEnabled(realm);
     if (session.restricted) throw new AuthError('secondFactorSetupRequired');
-    await getQrCodeLoginRequest(realm, qrToken);
-    const written = await redisClient.set(
-        toDecisionKey(realm, qrToken),
-        JSON.stringify({
-            approved,
-            factors: session.factors,
-            principalId: session.principalId,
-            sessionId: session.id,
-        } satisfies QrCodeLoginDecision),
-        'EX',
-        qrCodeLoginTtlSeconds.toString(),
-        'NX',
+    const written = await decideOrClaim(
+        qrCodeLoginKeys(realm, qrToken),
+        [
+            JSON.stringify({
+                approved,
+                factors: session.factors,
+                principalId: session.principalId,
+                sessionId: session.id,
+            } satisfies QrCodeLoginDecision),
+            qrCodeLoginTtlSeconds,
+        ],
     );
 
     if (written === null) throw new AuthError('qrCodeLoginExpired');
@@ -129,7 +130,7 @@ export async function decideAuthQrCodeLogin(
  */
 export async function getAuthQrCodeLoginInfo(realm: Pick<AuthRealm, 'getConfig' | 'name'>, qrToken: string) {
     await assertQrCodeLoginEnabled(realm);
-    const request = await getQrCodeLoginRequest(realm, qrToken);
+    const request = parseQrCodeLoginRequest(await redisClient.get(qrCodeLoginKeys(realm, qrToken)[0]));
     return {
         createdAt: new EnhancedDate(request.createdAt).toISOString(),
         ip: request.ip,
@@ -137,8 +138,7 @@ export async function getAuthQrCodeLoginInfo(realm: Pick<AuthRealm, 'getConfig' 
     };
 }
 
-async function getQrCodeLoginRequest(realm: Pick<AuthRealm, 'name'>, qrToken: string) {
-    const rawRequest = await redisClient.get(toRequestKey(realm, qrToken));
+function parseQrCodeLoginRequest(rawRequest: null | string) {
     if (rawRequest === null) throw new AuthError('qrCodeLoginExpired');
     return JSON.parse(rawRequest) as QrCodeLoginRequest;
 }
@@ -154,31 +154,25 @@ export async function pollAuthQrCodeLogin<P extends AuthPrincipal>(
     request: AuthRequestInfo,
 ): Promise<AuthQrCodeLoginPollOutcome> {
     await assertQrCodeLoginEnabled(realm);
-    const qrCodeLoginRequest = await getQrCodeLoginRequest(realm, qrToken);
+    const keys = qrCodeLoginKeys(realm, qrToken);
+    const [rawRequest, decisionSnapshot] = await redisClient.mget(...keys) as [null | string, null | string];
+    const qrCodeLoginRequest = parseQrCodeLoginRequest(rawRequest);
     if (!timingSafeEqualStrings(qrCodeLoginRequest.pollSecretHash, cryptoSha256(pollSecret))) {
         throw new AuthError('qrCodeLoginExpired');
     }
 
-    const decisionKey = toDecisionKey(realm, qrToken);
-    const rawPendingDecision = await redisClient.get(decisionKey);
-    if (rawPendingDecision === null) return { state: 'pending' };
-    // The generation must be read before the decision is taken.
-    const { principalId } = JSON.parse(rawPendingDecision) as QrCodeLoginDecision;
-    const generation = await readAuthSessionGeneration(realm, principalId);
-    // Only one polling request can claim the decision.
-    const rawDecision = await redisClient.getdel(decisionKey);
+    if (decisionSnapshot === null) return { state: 'pending' };
+    const rawDecision = await decideOrClaim(keys, []);
     if (rawDecision === null) throw new AuthError('qrCodeLoginExpired');
-    await redisClient.del(toRequestKey(realm, qrToken));
+    if (rawDecision === '') return { state: 'pending' };
     const decision = JSON.parse(rawDecision) as QrCodeLoginDecision;
     if (!decision.approved) return { state: 'rejected' };
 
-    const approverSessions = await listAuthSessions(realm, decision.principalId);
-    if (!approverSessions.some((session) => session.id === decision.sessionId && !session.restricted)) {
-        throw new AuthError('qrCodeLoginExpired');
-    }
+    const sessions = await listAuthSessions(realm, decision.principalId);
+    const approver = sessions.find((session) => session.id === decision.sessionId);
+    if (!approver || approver.restricted) throw new AuthError('qrCodeLoginExpired');
 
-    const principal = await realm.findPrincipalById(decision.principalId);
-    if (!principal || !realm.isPrincipalActive(principal)) throw new AuthError('qrCodeLoginExpired');
+    if (!await realm.findActivePrincipalById(decision.principalId)) throw new AuthError('qrCodeLoginExpired');
     await assertAuthIpAccess(realm, request, decision.principalId);
 
     const created = await createAuthSession(
@@ -186,7 +180,7 @@ export async function pollAuthQrCodeLogin<P extends AuthPrincipal>(
         {
             approvedBySessionId: decision.sessionId,
             factors: decision.factors,
-            generation,
+            generation: approver.generation,
             principalId: decision.principalId,
             request,
         },
@@ -209,10 +203,10 @@ export async function pollAuthQrCodeLogin<P extends AuthPrincipal>(
     };
 }
 
-function toDecisionKey(realm: Pick<AuthRealm, 'name'>, qrToken: string) {
-    return authRedisKey(realm.name, 'qr-code-login-decision', cryptoSha256(qrToken));
-}
-
-function toRequestKey(realm: Pick<AuthRealm, 'name'>, qrToken: string) {
-    return authRedisKey(realm.name, 'qr-code-login', cryptoSha256(qrToken));
+function qrCodeLoginKeys(realm: Pick<AuthRealm, 'name'>, qrToken: string) {
+    const hash = cryptoSha256(qrToken);
+    return [
+        authRedisKey(realm.name, 'qr-code-login', hash),
+        authRedisKey(realm.name, 'qr-code-login-decision', hash),
+    ] as const;
 }

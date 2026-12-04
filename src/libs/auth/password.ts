@@ -128,7 +128,7 @@ export async function completeAuthPasswordReset<P extends AuthPrincipal>(
     // A request while not logged in was checked against the IP access policy only by scope; once the account is known,
     // the account's own policy must pass too.
     await assertAuthIpAccess(realm, request, challenge.principalId);
-    await resetAuthPassword(realm, challenge.principalId, newPassword, { request });
+    await writePasswordReset(realm, challenge.principalId, newPassword, { request }, challenge.generation);
 }
 
 /**
@@ -139,12 +139,8 @@ async function findPasswordResetPrincipal<P extends AuthPrincipal>(
     realm: AuthRealm<P>,
     challenge: PasswordResetChallenge,
 ) {
-    const principal = await realm.findPrincipalById(challenge.principalId);
-    if (
-        principal
-        && realm.isPrincipalActive(principal)
-        && challenge.generation === await readAuthSessionGeneration(realm, challenge.principalId)
-    ) return principal;
+    const principal = await realm.findActivePrincipalById(challenge.principalId);
+    if (principal && challenge.generation === await readAuthSessionGeneration(realm, challenge.principalId)) return principal;
 }
 
 /**
@@ -166,19 +162,35 @@ export function isAuthCurrentPasswordRequired<P extends AuthPrincipal>(realm: Au
  * conditioned on the "password at load time"; retries with the latest account when another request changed the password
  * in the meantime.
  */
-async function overwriteAuthPassword<P extends AuthPrincipal>(realm: AuthRealm<P>, principalId: string, password: string) {
+async function overwriteAuthPassword<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
+    principalId: string,
+    password: string,
+    expectedGeneration?: number,
+) {
     await revokeAllAuthSessionsAround(
         realm,
         principalId,
         async () => {
             for (let attempt = 0; attempt < maxPasswordOverwriteAttempts; attempt++) {
-                const principal = await realm.findPrincipalById(principalId);
-                if (!principal) throw new AuthError('invalidCredentials');
+                // The first kick advanced the token's generation once. A later kick invalidates retries.
+                const principal = expectedGeneration === undefined
+                    ? await realm.findPrincipalById(principalId)
+                    : await findPasswordResetPrincipal(
+                        realm,
+                        {
+                            generation: expectedGeneration + 1,
+                            principalId,
+                        },
+                    );
+
+                if (!principal) throw new AuthError(expectedGeneration === undefined ? 'invalidCredentials' : 'challengeExpired');
                 if (await setAuthPassword(realm, principal, password)) return;
             }
 
             throw new Error('Auth principal password kept changing while being overwritten');
         },
+        expectedGeneration,
     );
 }
 
@@ -237,15 +249,7 @@ export async function resetAuthPassword<P extends AuthPrincipal>(
     newPassword: string,
     context: AuthOperationContext,
 ) {
-    await overwriteAuthPassword(realm, principalId, newPassword);
-    await recordAuthEvent(
-        realm,
-        {
-            ...context,
-            principalId,
-            type: AuthEventType.PasswordReset,
-        },
-    );
+    await writePasswordReset(realm, principalId, newPassword, context);
 }
 
 async function setAuthPassword<P extends AuthPrincipal>(realm: AuthRealm<P>, principal: P, password: string) {
@@ -259,4 +263,22 @@ async function setAuthPassword<P extends AuthPrincipal>(realm: AuthRealm<P>, pri
     );
 
     return updateResult.matchedCount === 1;
+}
+
+async function writePasswordReset<P extends AuthPrincipal>(
+    realm: AuthRealm<P>,
+    principalId: string,
+    newPassword: string,
+    context: AuthOperationContext,
+    expectedGeneration?: number,
+) {
+    await overwriteAuthPassword(realm, principalId, newPassword, expectedGeneration);
+    await recordAuthEvent(
+        realm,
+        {
+            ...context,
+            principalId,
+            type: AuthEventType.PasswordReset,
+        },
+    );
 }

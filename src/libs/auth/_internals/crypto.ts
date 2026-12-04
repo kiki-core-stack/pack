@@ -1,7 +1,11 @@
 import { Buffer } from 'node:buffer';
 import { randomBytes } from 'node:crypto';
 
+import { customRandom } from 'nanoid';
+
 const base32Alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+// Draw per issuance so a pool of future TOTP secrets and recovery codes is never retained.
+export const generateRandomBase32 = customRandom(base32Alphabet, 32, randomBytes);
 
 export function decodeBase32(value: string) {
     let bits = 0;
@@ -19,23 +23,6 @@ export function decodeBase32(value: string) {
     }
 
     return Buffer.from(bytes);
-}
-
-export function encodeBase32(buffer: Buffer) {
-    let bits = 0;
-    let bitCount = 0;
-    let output = '';
-    for (const byte of buffer) {
-        bits = bits << 8 | byte;
-        bitCount += 8;
-        while (bitCount >= 5) {
-            bitCount -= 5;
-            output += base32Alphabet[bits >>> bitCount & 31];
-        }
-    }
-
-    if (bitCount) output += base32Alphabet[bits << 5 - bitCount & 31];
-    return output;
 }
 
 export function generateRandomToken(byteLength = 32) {

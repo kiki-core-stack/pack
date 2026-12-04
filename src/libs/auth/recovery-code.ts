@@ -1,8 +1,6 @@
-import { randomBytes } from 'node:crypto';
-
 import { cryptoSha256 } from '@kikiutils/shared/crypto-hash';
 
-import { encodeBase32 } from './_internals/crypto';
+import { generateRandomBase32 } from './_internals/crypto';
 
 const recoveryCodeCount = 10;
 
@@ -12,7 +10,7 @@ const recoveryCodeCount = 10;
 export function generateAuthRecoveryCodes() {
     return Array.from(
         { length: recoveryCodeCount },
-        () => encodeBase32(randomBytes(10)).match(/.{4}/g)!.join('-'),
+        () => generateRandomBase32(16).match(/.{4}/g)!.join('-'),
     );
 }
 

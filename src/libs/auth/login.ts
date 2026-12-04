@@ -28,7 +28,6 @@ import {
 } from './passkey/server';
 import {
     findAuthPrincipalSetting,
-    hasAuthSecondFactor,
     isAuthTwoFactorRequired,
     listAuthSecondFactors,
 } from './principal-setting';
@@ -85,8 +84,8 @@ export async function completeAuthSecondFactorLogin<P extends AuthPrincipal>(
 ): Promise<AuthLoginOutcome> {
     const challenge = await getAuthChallenge<SecondFactorChallenge>(realm.name, 'secondFactor', challengeId);
     if (!challenge) throw new AuthError('challengeExpired');
-    const principal = await realm.findPrincipalById(challenge.principalId);
-    if (!principal || !realm.isPrincipalActive(principal)) throw new AuthError('invalidCredentials');
+    const principal = await realm.findActivePrincipalById(challenge.principalId);
+    if (!principal) throw new AuthError('invalidCredentials');
 
     const factor = await verifyAuthFactor(realm, principal, 'secondFactor', proof, request);
 
@@ -120,7 +119,8 @@ async function continueAuthLogin(
         return await issueAuthSession(realm, principalId, generation, [firstFactor], request);
     }
 
-    if (!hasAuthSecondFactor(realm, setting)) {
+    const factors = listAuthSecondFactors(realm, setting);
+    if (!factors.length) {
         return await issueAuthSession(realm, principalId, generation, [firstFactor], request, true);
     }
 
@@ -135,7 +135,7 @@ async function continueAuthLogin(
                 principalId,
             } satisfies SecondFactorChallenge,
         ),
-        factors: listAuthSecondFactors(realm, setting),
+        factors,
         state: 'secondFactorRequired',
     };
 }
@@ -199,8 +199,7 @@ export async function loginWithAuthExternalIdentity<P extends AuthPrincipal>(
     request: AuthRequestInfo,
 ): Promise<AuthLoginOutcome> {
     const generation = await readAuthSessionGeneration(realm, principalId);
-    const principal = await realm.findPrincipalById(principalId);
-    if (!principal || !realm.isPrincipalActive(principal)) throw new AuthError('invalidCredentials');
+    if (!await realm.findActivePrincipalById(principalId)) throw new AuthError('invalidCredentials');
     return await continueAuthLogin(realm, principalId, generation, 'external', request);
 }
 
@@ -225,8 +224,7 @@ export async function loginWithAuthPasskey<P extends AuthPrincipal>(
         throw error;
     }
 
-    const principal = await realm.findPrincipalById(principalId);
-    if (!principal || !realm.isPrincipalActive(principal)) throw new AuthError('invalidCredentials');
+    if (!await realm.findActivePrincipalById(principalId)) throw new AuthError('invalidCredentials');
     return await issueAuthSession(realm, principalId, generation, ['passkey'], request);
 }
 
@@ -285,6 +283,7 @@ export async function loginWithAuthPassword<P extends AuthPrincipal>(
         : await verifyPasswordWithArgon2(undefined, password);
 
     if (!principal || !passwordVerified || !realm.isPrincipalActive(principal)) {
+        const failure = new AuthError('invalidCredentials');
         if (principal) {
             await recordAuthFailure(
                 realm,
@@ -292,11 +291,11 @@ export async function loginWithAuthPassword<P extends AuthPrincipal>(
                 principal._id.toString(),
                 'password',
                 request,
-                new AuthError('invalidCredentials'),
+                failure,
             );
         }
 
-        throw new AuthError('invalidCredentials');
+        throw failure;
     }
 
     const principalId = principal._id.toString();

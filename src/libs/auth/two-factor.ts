@@ -106,7 +106,7 @@ export async function confirmAuthTotpSetup(
                         totp: {
                             confirmedAt: new EnhancedDate(),
                             lastUsedStep: step,
-                            secret: encryptAuthSecret(secret.value, secretContext),
+                            secret: secret.outdated ? encryptAuthSecret(secret.value, secretContext) : challenge.secret,
                         },
                     },
                 },

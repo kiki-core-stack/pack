@@ -11,6 +11,7 @@ interface SecretEncryptionKey {
     key: Buffer;
 }
 
+const authTagLength = 16;
 const ciphertextVersion = 'v1';
 const minKeyByteLength = 32;
 let secretEncryptionKeys: SecretEncryptionKey[] | undefined;
@@ -28,16 +29,18 @@ export function decryptAuthSecret(ciphertext: string, context: string) {
         iv,
         authTag,
         data,
-        ...rest
-    ] = ciphertext.split('.');
+        extra,
+    ] = ciphertext.split('.', 6);
 
-    if (version !== ciphertextVersion || !keyId || !iv || !authTag || !data || rest.length) return;
+    if (version !== ciphertextVersion || !keyId || !iv || !authTag || !data || extra !== undefined) return;
     const keys = getAuthSecretEncryptionKeys();
     const key = keys.find((key) => key.id === keyId);
     if (!key) return;
 
     try {
-        const decipher = createDecipheriv('aes-256-gcm', key.key, Buffer.from(iv, 'base64url'));
+        const nonce = Buffer.from(iv, 'base64url');
+        if (nonce.length !== 12) return;
+        const decipher = createDecipheriv('aes-256-gcm', key.key, nonce, { authTagLength });
         decipher.setAAD(Buffer.from(context));
         decipher.setAuthTag(Buffer.from(authTag, 'base64url'));
         return {
@@ -63,7 +66,7 @@ export function decryptAuthSecret(ciphertext: string, context: string) {
 export function encryptAuthSecret(value: string, context: string) {
     const key = getAuthSecretEncryptionKeys()[0]!;
     const iv = randomBytes(12);
-    const cipher = createCipheriv('aes-256-gcm', key.key, iv);
+    const cipher = createCipheriv('aes-256-gcm', key.key, iv, { authTagLength });
     cipher.setAAD(Buffer.from(context));
     const data = Buffer.concat([
         cipher.update(value),

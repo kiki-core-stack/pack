@@ -1,22 +1,19 @@
 import { Buffer } from 'node:buffer';
-import {
-    createHmac,
-    randomBytes,
-} from 'node:crypto';
+import { createHmac } from 'node:crypto';
 
 import { EnhancedDate } from '@kikiutils/shared/classes/enhanced-date';
 import { timingSafeEqualStrings } from '@kikiutils/shared/crypto-hash';
 
 import {
     decodeBase32,
-    encodeBase32,
+    generateRandomBase32,
 } from './_internals/crypto';
 
 const totpDigits = 6;
 const totpPeriodSeconds = 30;
 
 export function generateAuthTotpSecret() {
-    return encodeBase32(randomBytes(20));
+    return generateRandomBase32(32);
 }
 
 /**

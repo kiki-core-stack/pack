@@ -235,7 +235,7 @@ export async function verifyAuthPasskeyRegistration(
     challengeId: string,
     response: RegistrationResponseJSON,
     name: string,
-) {
+): Promise<AuthPrincipalSettingPasskey> {
     const webauthn = getRealmWebauthn(realm);
     const challenge = await consumeAuthChallenge<AuthPasskeyChallenge>(realm.name, 'webauthn', challengeId);
     if (!challenge) throw new AuthError('challengeExpired');
@@ -245,7 +245,6 @@ export async function verifyAuthPasskeyRegistration(
         || challenge.sessionId !== sessionId
     ) throw new AuthError('passkeyVerificationFailed');
 
-    let passkey: AuthPrincipalSettingPasskey;
     try {
         const verification = await verifyRegistrationResponse({
             expectedChallenge: challenge.challenge,
@@ -255,14 +254,14 @@ export async function verifyAuthPasskeyRegistration(
             response,
         });
 
-        if (!verification.verified || !verification.registrationInfo) throw new AuthError('passkeyVerificationFailed');
+        if (!verification.verified) throw new AuthError('passkeyVerificationFailed');
         const {
             aaguid,
             credential,
             credentialDeviceType,
         } = verification.registrationInfo;
 
-        passkey = {
+        return {
             aaguid,
             counter: credential.counter,
             createdAt: new EnhancedDate(),
@@ -275,6 +274,4 @@ export async function verifyAuthPasskeyRegistration(
     } catch (error) {
         throw new AuthError('passkeyVerificationFailed', { cause: error });
     }
-
-    return passkey;
 }

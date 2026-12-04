@@ -83,10 +83,10 @@ export async function isAuthTwoFactorRequired(realm: Pick<AuthRealm, 'getConfig'
 
 export function listAuthSecondFactors(realm: Pick<AuthRealm, 'webauthn'>, setting?: AuthPrincipalSetting) {
     const factors: AuthSecondFactor[] = [];
-    if (!setting || !hasAuthSecondFactor(realm, setting)) return factors;
+    if (!setting) return factors;
     if (realm.webauthn && setting.passkeys.length) factors.push('passkey');
     if (setting.totp) factors.push('totp');
-    if (setting.recoveryCodes.some((recoveryCode) => !recoveryCode.usedAt)) factors.push('recoveryCode');
+    if (factors.length && setting.recoveryCodes.some((recoveryCode) => !recoveryCode.usedAt)) factors.push('recoveryCode');
     return factors;
 }
 
@@ -105,15 +105,12 @@ export async function mutateAuthPrincipalSetting<Result>(
     mutate: (setting: AuthPrincipalSetting) => Promisable<AuthPrincipalSettingMutation<Result>>,
     { beforeWrite }: AuthPrincipalSettingMutationOptions = {},
 ) {
-    let beforeWriteCalled = false;
     for (let attempt = 0; attempt < maxMutationAttempts; attempt++) {
         const setting = await getOrCreateAuthPrincipalSetting(realm, principalId);
         const { result, update } = await mutate(setting);
         if (!update) return result;
-        if (!beforeWriteCalled) {
-            beforeWriteCalled = true;
-            await beforeWrite?.();
-        }
+        await beforeWrite?.();
+        beforeWrite = undefined;
 
         const updateResult = await AuthPrincipalSettingModel.updateOne(
             {

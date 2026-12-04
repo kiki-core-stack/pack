@@ -23,14 +23,8 @@ export async function applyAuthLoginOutcome(
     realm: Pick<AuthRealm, 'cookieName' | 'cookieSameSite' | 'name' | 'onSessionsRevoked'>,
     outcome: AuthLoginOutcome,
 ): Promise<AuthLoginResultData> {
-    if (outcome.state === 'secondFactorRequired') {
-        return {
-            challengeId: outcome.challengeId,
-            factors: outcome.factors,
-            state: outcome.state,
-        };
-    }
-
+    ctx.header('cache-control', 'no-store');
+    if (outcome.state === 'secondFactorRequired') return outcome;
     await replaceAuthSessionCookie(ctx, realm, outcome.created);
     return {
         restricted: outcome.created.session.restricted,
@@ -40,10 +34,12 @@ export async function applyAuthLoginOutcome(
 
 // The return type is annotated: the inferred typed response of a generic `data` is too long to be serialized.
 export function createApiSuccessResponse<D extends object | undefined = undefined>(ctx: Context, data?: D): Response {
+    ctx.header('cache-control', 'no-store');
     return ctx.json(createApiSuccessResponseData(data));
 }
 
 export function deleteAuthSessionCookie(ctx: Context, realm: Pick<AuthRealm, 'cookieName'>) {
+    ctx.header('cache-control', 'no-store');
     deleteCookie(
         ctx,
         realm.cookieName,

@@ -52,15 +52,6 @@ export type AuthFactorProof =
       password: string;
   };
 
-// Password, verification code and second factor are counted separately: passing one must not clear the guess count of
-// another. Verification codes are counted by `verifyAuthCode` itself.
-const proofFactorToAttemptKindMap = {
-    passkey: 'secondFactorByPrincipal',
-    password: 'currentPasswordByPrincipal',
-    recoveryCode: 'secondFactorByPrincipal',
-    totp: 'secondFactorByPrincipal',
-} as const satisfies Record<Exclude<AuthFactorProof['factor'], 'code'>, string>;
-
 export function hasAuthPassword<P extends AuthPrincipal>(realm: AuthRealm<P>, principal: P) {
     if (realm.hasPassword) return realm.hasPassword(principal);
     return !!realm.verifyPassword || !!(principal as P & { password?: string }).password;
@@ -119,14 +110,13 @@ export async function verifyAuthFactor<P extends AuthPrincipal>(
 ): Promise<AuthFactor> {
     const principalId = principal._id.toString();
     try {
-        const attemptKind = proof.factor === 'code' ? undefined : proofFactorToAttemptKindMap[proof.factor];
-        if (attemptKind) await consumeAuthPrincipalAttempt(realm, attemptKind, principalId, proof.factor, request);
+        const attemptKind = proof.factor === 'password' ? 'currentPasswordByPrincipal' : 'secondFactorByPrincipal';
+        if (proof.factor !== 'code') await consumeAuthPrincipalAttempt(realm, attemptKind, principalId, proof.factor, request);
         const setting = await findAuthPrincipalSetting(realm, principalId);
         const usableFactors: AuthFactor[] = purpose === 'verification'
             ? listAuthVerificationFactors(realm, principal, setting)
             : listAuthSecondFactors(realm, setting);
 
-        const failure = new AuthError(proof.factor === 'password' ? 'incorrectPassword' : 'invalidVerificationCode');
         // Verification codes are counted by `verifyAuthCode`, so verify first and then check availability: an
         // unavailable code is rate limited as well.
         const isCodeValid = proof.factor === 'code' && await recordAuthRateLimitAround(
@@ -137,17 +127,19 @@ export async function verifyAuthFactor<P extends AuthPrincipal>(
             async () => await verifyAuthCode(realm.name, 'verification', principalId, proof.code),
         );
 
-        if (!usableFactors.includes(proof.factor)) throw failure;
+        if (!usableFactors.includes(proof.factor) || (proof.factor === 'code' && !isCodeValid)) {
+            throw new AuthError(proof.factor === 'password' ? 'incorrectPassword' : 'invalidVerificationCode');
+        }
+
         // When a second factor is listed among the available factors, the account setting must exist.
         switch (proof.factor) {
             case 'code':
-                if (!isCodeValid) throw failure;
-                break;
+                return 'code';
             case 'passkey':
                 await verifyAuthPasskeyAuthentication(realm, purpose, setting!, proof.challengeId, proof.response);
                 break;
             case 'password':
-                if (!await verifyAuthPrincipalPassword(realm, principal, proof.password)) throw failure;
+                if (!await verifyAuthPrincipalPassword(realm, principal, proof.password)) throw new AuthError('incorrectPassword');
                 break;
             case 'recoveryCode':
                 await verifyRecoveryCode(setting!, proof.code);
@@ -157,7 +149,7 @@ export async function verifyAuthFactor<P extends AuthPrincipal>(
                 break;
         }
 
-        if (attemptKind) await clearAuthAttempts(realm.name, attemptKind, principalId);
+        await clearAuthAttempts(realm.name, attemptKind, principalId);
         return proof.factor;
     } catch (error) {
         await recordAuthFailure(
