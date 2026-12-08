@@ -7,6 +7,8 @@ cd "${SCRIPT_DIR}"
 
 [[ " $@ " =~ ' -c ' ]] && rm -rf ./node_modules ./pnpm-lock.yaml
 
-pnpm upgrade -L
+# TODO: remove it later
+pnpm upgrade -L '!hono'
+pnpm upgrade hono
 pnpm add -D typescript@^6.0.3
 ./modify-files-permissions.sh
