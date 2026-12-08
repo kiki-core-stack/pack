@@ -161,8 +161,7 @@ export async function createAuthSession(
     if (!written) throw new AuthError('sessionInvalid');
 
     // Tidy the index at login; when over the limit, kick the sessions ranked after the limit (least recently active).
-    // Every concurrent login decides whom to kick by the same ordering, including itself: with concurrent logins only
-    // the ones ranked first remain, rather than kicking each other so that all become invalid.
+    // Every concurrent login decides whom to kick by the same ordering, including itself: with concurrent logins only the ones ranked first remain, rather than kicking each other so that all become invalid.
     const sessions = await listGenerationSessions(realm, input.principalId, input.generation, config);
     const limit = config.maxSessions;
     if (limit !== null && sessions.length > limit) {

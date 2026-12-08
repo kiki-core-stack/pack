@@ -462,8 +462,7 @@ export async function setAuthTwoFactorEnforced(
                 result: true,
                 update: {
                     $set: {
-                        // Factors bound during enforcement remain and stay enabled after enforcement is lifted; the
-                        // owner decides whether to disable them.
+                        // Factors bound during enforcement remain and stay enabled after enforcement is lifted; the owner decides whether to disable them.
                         ...!enforced && hasAuthSecondFactor(realm, setting) && { twoFactorEnabled: true },
                         twoFactorEnforced: enforced,
                     },

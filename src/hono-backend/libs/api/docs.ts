@@ -4,8 +4,7 @@ import * as z from 'zod';
 import { defaultLocale } from '../../../i18n/locales';
 import type { ApiErrorDefinition } from '../../types/api';
 
-// Schemas with a meta `id` become shared OpenAPI components, so each error and the data-less success response are
-// documented (and generated into client types) once instead of inline in every route.
+// Schemas with a meta `id` become shared OpenAPI components, so each error and the data-less success response are documented (and generated into client types) once instead of inline in every route.
 const apiErrorResponseSchemas = new WeakMap<ApiErrorDefinition, z.ZodObject>();
 const dataLessSuccessResponseSchema = z.object({ success: z.literal(true) }).meta({ id: 'ApiSuccessResponse' });
 

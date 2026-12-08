@@ -36,8 +36,7 @@ const missingPasswordHash = `$argon2id$v=19$m=${argon2HashOptions.memoryCost},t=
   + '$9684zkYnd2ToYHwE/wS8K+hH/Zm+hSbzRWcf6AXzCFI$hfw4nohxDBMNfFTP6NR85Owp5omvKaVAIfJqB1AqKbg';
 
 export async function hashPasswordWithArgon2(password: string) {
-    // Bun converts non-string values to strings before hashing (e.g. null becomes "null"), so they must be rejected
-    // here.
+    // Bun converts non-string values to strings before hashing (e.g. null becomes "null"), so they must be rejected here.
     if (typeof password !== 'string') throw new TypeError('Password must be a string');
     return await withArgon2Semaphore(async () => await Bun.password.hash(password, argon2HashOptions));
 }

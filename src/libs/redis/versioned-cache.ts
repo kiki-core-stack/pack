@@ -112,8 +112,7 @@ export class VersionedCache<P extends unknown[], T> {
             );
         }
 
-        // The entry version must outlive any value written with an older version, so an old value is not mistaken for
-        // the latest after expiry resets it to zero.
+        // The entry version must outlive any value written with an older version, so an old value is not mistaken for the latest after expiry resets it to zero.
         this.#versionKeyTtlMilliseconds = Math.max((options.redisTtlSeconds ?? 0) * 1000, this.#localMaxAgeMilliseconds)
           + 60 * 60 * 1000;
 
@@ -188,8 +187,7 @@ export class VersionedCache<P extends unknown[], T> {
                 }
             }
 
-            // If invalidated during loading, do not write locally; the cross-instance case is handled by the next
-            // version check.
+            // If invalidated during loading, do not write locally; the cross-instance case is handled by the next version check.
             if (generation === this.#generation) {
                 this.#localEntries?.set(
                     entryKey,
@@ -255,8 +253,7 @@ export class VersionedCache<P extends unknown[], T> {
         if (!this.#options.key) return await this.invalidateAll();
         const entryKey = this.#getEntryKey(args);
         await incrementCacheVersion([this.#getRedisKey('cacheVersion', entryKey)], [this.#versionKeyTtlMilliseconds.toString()]);
-        // Local state must be cleared only after the version is incremented, so an in-flight load cannot write a stale
-        // value back after the clear.
+        // Local state must be cleared only after the version is incremented, so an in-flight load cannot write a stale value back after the clear.
         this.#generation++;
         this.#localEntries?.delete(entryKey);
         this.#failures?.delete(entryKey);

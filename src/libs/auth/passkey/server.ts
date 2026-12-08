@@ -177,8 +177,7 @@ export async function verifyAuthPasskeyAuthentication(
     ) throw new AuthError('passkeyVerificationFailed');
 
     const passkey = setting.passkeys.find((passkey) => passkey.credentialId === response.id);
-    // Reported separately from other failures: the frontend uses it to tell the password manager to remove this passkey
-    // that no longer exists.
+    // Reported separately from other failures: the frontend uses it to tell the password manager to remove this passkey that no longer exists.
     if (!passkey) throw new AuthError('passkeyUnknown');
 
     let newCounter: number;
@@ -203,8 +202,7 @@ export async function verifyAuthPasskeyAuthentication(
         throw new AuthError('passkeyVerificationFailed', { cause: error });
     }
 
-    // Not checked when both the old and new counters are 0 (synced passkeys are always 0); when either is non-zero, the
-    // package has already confirmed the new value is greater than the old one.
+    // Not checked when both the old and new counters are 0 (synced passkeys are always 0); when either is non-zero, the package has already confirmed the new value is greater than the old one.
     // Using the old value as the update condition, of concurrent submissions of the same credential only one passes.
     const updateResult = await AuthPrincipalSettingModel.updateOne(
         {

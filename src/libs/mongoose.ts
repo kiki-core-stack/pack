@@ -154,12 +154,10 @@ export function registerMongooseSchemaArgon2HashFieldHandlers<DocType, M>(schema
                 const hashed: unknown = this.get(field);
                 if (typeof hashed !== 'string') throw new TypeError(`Argon2 hash field ${field} is not selected`);
                 if (!await verifyPasswordWithArgon2(hashed, input)) return false;
-                // Without a selected `_id`, `ignoreUndefined` would drop it from the filter and the update could hit
-                // another document with the same hash, so the rehash is skipped.
+                // Without a selected `_id`, `ignoreUndefined` would drop it from the filter and the update could hit another document with the same hash, so the rehash is skipped.
                 const id: unknown = this._id;
                 if (id !== undefined && isArgon2PasswordHashOutdated(hashed)) {
-                    // Only while the stored hash is still the verified one: a rehash finishing after a concurrent
-                    // change of the field must not write the old value back.
+                    // Only while the stored hash is still the verified one: a rehash finishing after a concurrent change of the field must not write the old value back.
                     await (this.constructor as Model<unknown>).updateOne(
                         {
                             _id: id,

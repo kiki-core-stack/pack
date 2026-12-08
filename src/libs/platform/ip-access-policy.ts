@@ -183,8 +183,7 @@ async function loadCompiledPlatformIpAccessPolicySnapshot(): Promise<CompiledPla
                 start,
             });
 
-            // IPv4-mapped IPv6 addresses are converted to IPv4 during checks, so the intersection of an IPv6 range and
-            // the IPv4-mapped block is stored separately as an IPv4 range.
+            // IPv4-mapped IPv6 addresses are converted to IPv4 during checks, so the intersection of an IPv6 range and the IPv4-mapped block is stored separately as an IPv4 range.
             if (version === 'ipv6' && start <= ipv4MappedIpv6AddressRange.end && end >= ipv4MappedIpv6AddressRange.start) {
                 const mappedStart = start > ipv4MappedIpv6AddressRange.start ? start : ipv4MappedIpv6AddressRange.start;
                 const mappedEnd = end < ipv4MappedIpv6AddressRange.end ? end : ipv4MappedIpv6AddressRange.end;

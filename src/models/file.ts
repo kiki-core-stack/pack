@@ -100,8 +100,7 @@ for (const op of [
             const projectionKey = serializeProjection(projection);
             const allFileData = ids.map((id) => lruStore.file.document.getItem(id, projectionKey));
             if (allFileData.some((fileData) => !fileData)) return;
-            // Mongo returns _id unless excluded (such queries are not cached); hydrate drops fields outside an
-            // inclusive projection, so keep _id explicitly for populate to match the documents.
+            // Mongo returns _id unless excluded (such queries are not cached); hydrate drops fields outside an inclusive projection, so keep _id explicitly for populate to match the documents.
             const hydrateProjection = projection && {
                 ...projection,
                 _id: 1,

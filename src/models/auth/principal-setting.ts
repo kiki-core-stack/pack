@@ -135,8 +135,7 @@ schema.index(
     { unique: true },
 );
 
-// Covers only documents that have a passkey; otherwise documents without a passkey would conflict with each other on
-// null.
+// Covers only documents that have a passkey; otherwise documents without a passkey would conflict with each other on null.
 schema.index(
     { 'passkeys.credentialId': 1 },
     {

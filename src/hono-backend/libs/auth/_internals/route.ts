@@ -44,8 +44,7 @@ export const accountSchema = z.string().trim().min(1).max(256);
 export const codeSchema = z.string().trim().min(1).max(64);
 export const idSchema = z.string().min(1).max(1024);
 
-// The WebAuthn responses are verified by the WebAuthn library; only their outline is validated here, plus the user
-// handle, which a passkey login looks the account up with before anything is verified.
+// The WebAuthn responses are verified by the WebAuthn library; only their outline is validated here, plus the user handle, which a passkey login looks the account up with before anything is verified.
 export const webauthnResponseSchema = z.looseObject({
     id: idSchema,
     rawId: z.string(),

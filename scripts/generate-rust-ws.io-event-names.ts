@@ -26,8 +26,7 @@ for (const [zone, names] of objectEntries(WsIoEventNames)) {
     }
 }
 
-// Written into the sibling pack-rs checkout. The checks guard the deletion below: it only ever removes `.rs` files of a
-// real (non-symlinked) pack-rs directory.
+// Written into the sibling pack-rs checkout. The checks guard the deletion below: it only ever removes `.rs` files of a real (non-symlinked) pack-rs directory.
 const packRsPath = new Path(import.meta.dirname, '..', '..', 'pack-rs');
 const outputDirPath = packRsPath.join('src', 'constants', 'ws_io_event_names');
 for (const path of [

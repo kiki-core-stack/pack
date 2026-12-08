@@ -75,10 +75,8 @@ export async function changeAuthPassword<P extends AuthPrincipal>(
 
         await clearAuthAttempts(realm.name, 'currentPasswordByPrincipal', principalId);
         if (hasAuthSecondFactor(realm, await findAuthPrincipalSetting(realm, principalId))) await assertVerification();
-        // Write only if the password is still the one just verified: if another request (e.g. an admin reset) changed
-        // the password in the meantime, a newer password must not be overwritten.
-        // When nothing was written, verify once more with the latest account: the automatic rehash during verification
-        // replaces the hash while the password stays the same, in which case write again with the new hash.
+        // Write only if the password is still the one just verified: if another request (e.g. an admin reset) changed the password in the meantime, a newer password must not be overwritten.
+        // When nothing was written, verify once more with the latest account: the automatic rehash during verification replaces the hash while the password stays the same, in which case write again with the new hash.
         await revokeAllAuthSessionsAround(
             realm,
             principalId,
@@ -125,8 +123,7 @@ export async function completeAuthPasswordReset<P extends AuthPrincipal>(
     const challenge = await consumeAuthChallenge<PasswordResetChallenge>(realm.name, 'passwordReset', token);
     if (!challenge || !await findPasswordResetPrincipal(realm, challenge.principalId, challenge.generation)) throw new AuthError('challengeExpired');
 
-    // A request while not logged in was checked against the IP access policy only by scope; once the account is known,
-    // the account's own policy must pass too.
+    // A request while not logged in was checked against the IP access policy only by scope; once the account is known, the account's own policy must pass too.
     await assertAuthIpAccess(realm, request, challenge.principalId);
     await writePasswordReset(realm, challenge.principalId, newPassword, { request }, challenge.generation);
 }

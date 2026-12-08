@@ -117,8 +117,7 @@ export async function verifyAuthFactor<P extends AuthPrincipal>(
             ? listAuthVerificationFactors(realm, principal, setting)
             : listAuthSecondFactors(realm, setting);
 
-        // Verification codes are counted by `verifyAuthCode`, so verify first and then check availability: an
-        // unavailable code is rate limited as well.
+        // Verification codes are counted by `verifyAuthCode`, so verify first and then check availability: an unavailable code is rate limited as well.
         const isCodeValid = proof.factor === 'code' && await recordAuthRateLimitAround(
             realm,
             principalId,
@@ -199,16 +198,13 @@ async function verifyRecoveryCode(setting: AuthPrincipalSetting, code: string) {
 
 async function verifyTotp(realm: Pick<AuthRealm, 'name'>, setting: AuthPrincipalSetting, code: string) {
     const context = toAuthTotpSecretContext(realm, setting.principalId.toString());
-    // A missing matching encryption key is treated as unverifiable; the user switches to a passkey or recovery code, or
-    // someone with admin permission resets it.
+    // A missing matching encryption key is treated as unverifiable; the user switches to a passkey or recovery code, or someone with admin permission resets it.
     const secret = setting.totp && decryptAuthSecret(setting.totp.secret, context);
     const step = secret && verifyAuthTotpCode(secret.value, code);
     if (!secret || step === undefined) throw new AuthError('invalidVerificationCode');
 
-    // Update only if the current value is less than the new one: a code from the same or an earlier time step is always
-    // rejected, and of concurrent submissions of the same code only one passes.
-    // The secret must also still be the one just verified: if it was removed or rebound in the meantime, this
-    // verification does not count and the old secret is not written back.
+    // Update only if the current value is less than the new one: a code from the same or an earlier time step is always rejected, and of concurrent submissions of the same code only one passes.
+    // The secret must also still be the one just verified: if it was removed or rebound in the meantime, this verification does not count and the old secret is not written back.
     const updateResult = await AuthPrincipalSettingModel.updateOne(
         {
             '_id': setting._id,
@@ -218,8 +214,7 @@ async function verifyTotp(realm: Pick<AuthRealm, 'name'>, setting: AuthPrincipal
         {
             $set: {
                 'totp.lastUsedStep': step,
-                // If the ciphertext was not encrypted with the first key, re-encrypt it with the first key at the same
-                // time.
+                // If the ciphertext was not encrypted with the first key, re-encrypt it with the first key at the same time.
                 ...secret.outdated && { 'totp.secret': encryptAuthSecret(secret.value, context) },
             },
         },

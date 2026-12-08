@@ -29,8 +29,7 @@ export type PlatformIpAccessPolicy = SmartDataToBaseMongooseDocType<
 export type PlatformIpAccessPolicyDocument = BaseMongooseHydratedDocument<PlatformIpAccessPolicy>;
 type PlatformIpAccessPolicyModel = BaseMongoosePaginateModel<PlatformIpAccessPolicy>;
 
-// Entry points that can target specific accounts, and their account models; unlisted entry points can only set rules
-// for the whole entry point.
+// Entry points that can target specific accounts, and their account models; unlisted entry points can only set rules for the whole entry point.
 const platformIpAccessPolicyScopeToPrincipalModelNameMap: Partial<Record<PlatformScope, string>> = {
     [PlatformScope.AdminManagement]: AdminModel.modelName,
 

@@ -233,16 +233,14 @@ export async function loginWithAuthPassword<P extends AuthPrincipal>(
     request: AuthRequestInfo,
 ): Promise<AuthLoginOutcome> {
     const identifier = rawIdentifier.trim().slice(0, maxIdentifierLength);
-    // Lowercased before being used as the rate limit key; counted whether or not the account exists, so the response
-    // does not differ by account existence.
+    // Lowercased before being used as the rate limit key; counted whether or not the account exists, so the response does not differ by account existence.
     const attemptsKey = identifier.toLowerCase();
     const identifierAndIp = `${attemptsKey}:${request.ip}`;
     try {
         await consumeAuthAttempt(realm.name, 'passwordByIdentifierAndIp', identifierAndIp);
         await consumeAuthAttempt(realm.name, 'passwordByIdentifier', attemptsKey);
     } catch (error) {
-        // Only on the first threshold excess is the account looked up and recorded; later blocked requests no longer
-        // read or write the database.
+        // Only on the first threshold excess is the account looked up and recorded; later blocked requests no longer read or write the database.
         const principal = error instanceof AuthRateLimitError && error.first
             ? await realm.findPrincipalByIdentifier(identifier)
             : null;
@@ -262,10 +260,8 @@ export async function loginWithAuthPassword<P extends AuthPrincipal>(
         throw error;
     }
 
-    // The generation must be read before the password hash used for verification: first find the ID by account, read
-    // the generation, then reload the account.
-    // Otherwise, if the password is changed and all sessions kicked between loading and reading the generation, the old
-    // password could still obtain a session of the new generation.
+    // The generation must be read before the password hash used for verification: first find the ID by account, read the generation, then reload the account.
+    // Otherwise, if the password is changed and all sessions kicked between loading and reading the generation, the old password could still obtain a session of the new generation.
     const identifiedId = (await realm.findPrincipalByIdentifier(identifier))?._id.toString();
     const generation = identifiedId ? await readAuthSessionGeneration(realm, identifiedId) : 0;
     const principal = identifiedId ? await realm.findPrincipalById(identifiedId) : null;
