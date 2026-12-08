@@ -7,11 +7,8 @@ cd "${SCRIPT_DIR}"
 
 [[ " $@ " =~ ' -c ' ]] && rm -rf ./node_modules ./pnpm-lock.yaml
 
-# TODO: uncomment after migrated to v5
-# pnpm upgrade -L
-
-# TODO: remove it later
-pnpm upgrade -L '!hono'
-pnpm upgrade hono
-
+pnpm upgrade -L
+pnpm add -D typescript@^6.0.3
+# TODO: remove it after migrated to hono v5
+pnpm add -D hono@^4
 ./modify-files-permissions.sh
