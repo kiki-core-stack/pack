@@ -141,7 +141,7 @@
     }
   },
   "dependencies": {
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "date-fns": "^4.4.0",
     "es-toolkit": "^1.53.2",
     "file-type": "^22.3.0",
@@ -161,9 +161,9 @@
   "devDependencies": {
     "@antfu/eslint-config": "^10.0.0",
     "@johnnymorganz/stylua-bin": "^2.6.0",
-    "@kikiutils/eslint-config": "^12.0.5",
+    "@kikiutils/eslint-config": "^12.3.0",
     "@kikiutils/mongoose": "^11.0.0",
-    "@kikiutils/shared": "^24.0.2",
+    "@kikiutils/shared": "^24.1.0",
     "@kikiutils/tsconfigs": "^8.0.0",
     "@simplewebauthn/server": "^14.1.0",
     "@types/bun": "^1.4.5",
@@ -172,9 +172,9 @@
     "eslint": "^10.16.0",
     "hono": "^4.13.23",
     "hono-openapi": "^1.6.0",
-    "knip": "^6.50.0",
-    "mongoose": "^9.13.1",
-    "nodemailer": "^10.6.2",
+    "knip": "^6.53.0",
+    "mongoose": "^9.13.2",
+    "nodemailer": "^10.6.4",
     "publint": "^0.3.25",
     "sharp": "^0.35.6",
     "typescript": "^6.0.3",
