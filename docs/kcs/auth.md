@@ -242,6 +242,7 @@ pack 內建的流程中，驗證碼只用在已登入時的驗證身分：六位
 - 用戶端先收到 `verificationRequired`，以「驗證因子」函式驗證（密碼金鑰、TOTP、救援碼；沒有任何第二因子時用密碼或驗證碼），密碼金鑰的選項與驗證碼的寄送另有路由。
 - 通過後取得 `verificationGrant`：綁定帳號、`sessionId` 與操作名稱、一次性、有效 2 分鐘，沒有放行期。操作名稱可帶目標 ID（例如 `deleteProject:<id>`），讓憑據只對該目標有效。用戶端以 `X-Auth-Verification` 標頭帶上，讀取即刪除並比對，不符即回 `verificationRequired`。
 - `auth.manageTwoFactor`：管理端的重設雙重驗證與取消 `twoFactorEnforced`；操作者需先在自己的 realm 驗證身分（設定強制不需要）。
+- `auth.resetPassword`：管理端的重設密碼；操作者需先在自己的 realm 驗證身分。
 
 ### 防暴力破解
 
@@ -275,7 +276,7 @@ pack 內建的流程中，驗證碼只用在已登入時的驗證身分：六位
 
 安全性紀錄的列表不由 pack 提供路由：各後端以自己的分頁與過濾機制查詢 `AuthEventModel`，並一律強制加上 `realm` 與 `principalId` 的條件。本人查看時 `principalId` 是登入者，管理端查看他人時是被管理的帳號。
 
-`createManagementRoutes`：操作者不限於總後台管理員，也可以是其他 realm 或同一 realm 的帳號（例如商戶管理自己的子帳號）；pack 只提供操作本身並記錄操作者，操作者的登入與權限由後端自己的 middleware 檢查，「誰可以管理誰」由 `getTargetPrincipalId` 以權限與資料範圍篩選。對象可以是操作者本人：全部踢除與重設雙重驗證會連同操作者目前的工作階段一起登出。
+`createManagementRoutes`：操作者不限於總後台管理員，也可以是其他 realm 或同一 realm 的帳號（例如商戶管理自己的子帳號）；pack 只提供操作本身並記錄操作者，操作者的登入與權限由後端自己的 middleware 檢查，「誰可以管理誰」由 `getTargetPrincipalId` 以權限與資料範圍篩選。對象可以是操作者本人：全部踢除、重設密碼與重設雙重驗證會連同操作者目前的工作階段一起登出。
 
 - ws.io 的連線驗證：ws.io-server 把 cookie 的 token 與來源 IP 交給後端的內部路由，後端呼叫 `authenticateAuthConnection(realm, token, { ip })`。它與 HTTP 的 `authenticate` 共用工作階段驗證，另外拒絕受限工作階段並檢查 IP 存取政策，但不順延工作階段。ws.io-server 在握手時驗證一次，連線期間定期重新驗證，收到 4xx 即斷線；握手時的 `Origin` 檢查由 ws.io-server 自行處理。
 - 踢除時的即時斷線：realm 的 `onSessionsRevoked` 發出 `WsIoEventNames.ToServer.AuthSessionsRevoked`（realm 名稱、帳號、工作階段 ID），ws.io-server 中斷綁在這些工作階段上的連線；斷線前是否通知前端、前端如何提示由下游實作。踢除其他裝置時，目前的工作階段不在清單內，它的連線不受影響。通知失敗只記錄錯誤，正確性由定期重新驗證保證。
