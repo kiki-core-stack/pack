@@ -55,4 +55,5 @@ export const authVerificationOperations = {
     manageTwoFactor: 'auth.manageTwoFactor',
     regenerateRecoveryCodes: 'auth.regenerateRecoveryCodes',
     removeFactor: 'auth.removeFactor',
+    resetPassword: 'auth.resetPassword',
 } as const;

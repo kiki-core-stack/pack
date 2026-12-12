@@ -6,6 +6,7 @@ import {
     authVerificationOperations,
 } from '../../../../constants/auth';
 import { recordAuthEvent } from '../../../../libs/auth/event';
+import { resetAuthPassword } from '../../../../libs/auth/password';
 import type { AuthRealm } from '../../../../libs/auth/realm';
 import {
     revokeAllAuthSessions,
@@ -21,6 +22,7 @@ import type {
     AuthPrincipal,
 } from '../../../../libs/auth/types';
 import * as z from '../../../../libs/zod/backend';
+import { strongPasswordSchema } from '../../../../schemas/password';
 import * as apiErrors from '../../../api-errors';
 import type { HonoAuthOptions } from '../../../types/auth';
 import { throwApiError } from '../../api/error';
@@ -95,6 +97,21 @@ export function createAuthManagementRoutes<P extends AuthPrincipal>(
                 const principalId = await getTargetPrincipalId(ctx);
                 await managementOptions.assertActorVerification(ctx, authVerificationOperations.manageTwoFactor);
                 await resetAuthTwoFactor(realm, principalId, getOperationContext(ctx));
+                return createApiSuccessResponse(ctx);
+            },
+        ),
+        /**
+         * Sets a new password without the current one and revokes all of the account's sessions; the actor's own
+         * account included, which logs the actor out.
+         */
+        resetPassword: defineAuthRoute(
+            {},
+            authJson({ password: realm.newPasswordSchema ?? strongPasswordSchema }),
+            async (ctx) => {
+                const { password } = ctx.req.valid('json');
+                const principalId = await getTargetPrincipalId(ctx);
+                await managementOptions.assertActorVerification(ctx, authVerificationOperations.resetPassword);
+                await resetAuthPassword(realm, principalId, password, getOperationContext(ctx));
                 return createApiSuccessResponse(ctx);
             },
         ),
