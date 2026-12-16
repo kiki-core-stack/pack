@@ -6,6 +6,38 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { isDeepStrictEqual } from 'node:util';
 
+const stagedFiles = execFileSync(
+    'git',
+    [
+        'diff',
+        '--cached',
+        '--name-only',
+    ],
+    { encoding: 'utf8' },
+).split('\n');
+
+// Generated from the working tree, like the exports above; only needs the sibling pack-rs checkout when the names change.
+if (stagedFiles.includes('src/constants/ws.io-event-names.ts')) {
+    await import('../scripts/generate-rust-ws.io-event-names.ts');
+    const packRsChanges = execFileSync(
+        'git',
+        [
+            '-C',
+            '../pack-rs',
+            'status',
+            '--porcelain',
+            '--',
+            'src/constants/ws_io_event_names',
+        ],
+        { encoding: 'utf8' },
+    );
+
+    if (packRsChanges) {
+        console.error('Commit blocked: pack-rs WS.IO event names were regenerated. Commit them in pack-rs, then retry.');
+        process.exit(1);
+    }
+}
+
 const staged = JSON.parse(
     execFileSync(
         'git',
