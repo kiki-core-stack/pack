@@ -46,6 +46,11 @@ for (const path of [
     if (await path.isSymbolicLink()) throw new Error(`${path.toString()} is a symlink`);
 }
 
+function toRustSource(lines: string[]) {
+    const header = '// Generated from pack\'s src/constants/ws.io-event-names.ts by its pre-commit hook; edit there.';
+    return lines.length ? `${header}\n\n${lines.join('\n')}\n` : `${header}\n`;
+}
+
 await outputDirPath.mkdir({ recursive: true });
 const staleEntries = await outputDirPath.readdir({ withFileTypes: true });
 const unexpectedEntry = staleEntries.find((entry) => !entry.isFile() || !entry.name.endsWith('.rs'));
@@ -59,10 +64,8 @@ await Promise.all(
             ([key, value]) => `pub const ${constantCase(key)}: &str = "${value}";`,
         );
 
-        return await outputDirPath.join(fileName).writeFile(`${fileContentLines.join('\n')}\n`);
+        return await outputDirPath.join(fileName).writeFile(toRustSource(fileContentLines));
     }),
 );
 
-await outputDirPath.join('mod.rs').writeFile(
-    `${objectKeys(WsIoEventNames).sort().map((zone) => `pub mod ${snakeCase(zone)};`).join('\n')}\n`,
-);
+await outputDirPath.join('mod.rs').writeFile(toRustSource(objectKeys(WsIoEventNames).sort().map((zone) => `pub mod ${snakeCase(zone)};`)));
