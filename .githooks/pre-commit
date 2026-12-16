@@ -29,7 +29,11 @@ if (stagedFiles.includes('src/constants/ws.io-event-names.ts')) {
             '--',
             'src/constants/ws_io_event_names',
         ],
-        { encoding: 'utf8' },
+        {
+            encoding: 'utf8',
+            // `git commit -a` and path-limited commits point GIT_INDEX_FILE at a temporary index of this repository.
+            env: Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('GIT_'))),
+        },
     );
 
     if (packRsChanges) {
