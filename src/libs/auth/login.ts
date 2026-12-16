@@ -245,8 +245,9 @@ export async function loginWithAuthPassword<P extends AuthPrincipal>(
             ? await realm.findPrincipalByIdentifier(identifier)
             : null;
 
+        // Failure records are never awaited on this function's paths: the insert and the realm's `onEvent` would make responses for existing accounts slower. `recordAuthEvent` catches its own errors.
         if (principal) {
-            await recordAuthEvent(
+            void recordAuthEvent(
                 realm,
                 {
                     factor: 'password',
@@ -272,7 +273,7 @@ export async function loginWithAuthPassword<P extends AuthPrincipal>(
     if (!principal || !passwordVerified || !realm.isPrincipalActive(principal)) {
         const failure = new AuthError('invalidCredentials');
         if (principal) {
-            await recordAuthFailure(
+            void recordAuthFailure(
                 realm,
                 AuthEventType.LoginFailure,
                 principal._id.toString(),
