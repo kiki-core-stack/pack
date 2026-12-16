@@ -235,8 +235,8 @@ export async function requestAuthPasswordReset<P extends AuthPrincipal>(
 }
 
 /**
- * Resets an account's password (without comparing the current one) and kicks all sessions, e.g. password reset while
- * not logged in; `context` records the operator and the request. Project code that writes only the password calls this;
+ * Resets an account's password (without comparing the current one) and kicks all sessions, e.g. a reset by an admin;
+ * `context` records the operator and the request. Project code that writes only the password calls this;
  * writing the password together with other fields goes through `revokeAllAuthSessionsAround`.
  */
 export async function resetAuthPassword<P extends AuthPrincipal>(

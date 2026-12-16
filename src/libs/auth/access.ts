@@ -16,7 +16,8 @@ export async function assertAuthIpAccess(realm: Pick<AuthRealm, 'scope'>, reques
 
 /**
  * Verifies the token carried by a long-lived connection (e.g. ws.io), used for the handshake and for periodic
- * re-verification during the connection. Returns undefined when invalid; throws `forbidden` when the IP is not allowed.
+ * re-verification during the connection. Returns undefined when invalid or restricted; throws `forbidden` when the IP
+ * is not allowed.
  *
  * Does not extend the session: a live connection does not count as activity, and the idle timeout considers only HTTP
  * requests. The `Origin` check is handled by the service accepting the connection during the handshake.

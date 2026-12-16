@@ -1,5 +1,6 @@
 import {
     describe,
+    expectTypeOf,
     it,
 } from 'vitest';
 
@@ -19,6 +20,7 @@ describe.concurrent('enum with meta', () => {
         expect(schema.safeParse(99).success).toBe(false);
         expect(schema.safeParse('99').success).toBe(false);
         expect(schema.safeParse('').success).toBe(false);
+        expectTypeOf<z.output<typeof schema>>().toEqualTypeOf<TestStatus>();
     });
 
     it('should document each value as a shared component', ({ expect }) => {

@@ -58,8 +58,7 @@ export const {
         verificationCodeUnavailable: { status: 400 },
 
         /**
-         * The operation needs a one-time verification grant in the `X-Auth-Verification` header; `errorData` tells the
-         * operation to verify for and the factors the account can verify with.
+         * The operation needs a one-time verification grant in the `X-Auth-Verification` header.
          */
         verificationRequired: {
             errorData: authVerificationRequiredErrorDataSchema,

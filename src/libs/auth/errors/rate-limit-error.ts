@@ -2,8 +2,7 @@ import { AuthError } from './auth-error';
 
 export class AuthRateLimitError extends AuthError {
     /**
-     * Whether this is the first time the threshold is exceeded within this counting period; the event is recorded only
-     * this once, and later blocked requests are not written.
+     * Whether this is the first time the threshold is exceeded within this counting window.
      */
     readonly first: boolean;
 

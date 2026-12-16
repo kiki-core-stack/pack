@@ -54,9 +54,6 @@ export function createAuthSecurityRoutes<P extends AuthPrincipal>({
     getSession,
     realm,
 }: AuthRoutesContext<P>) {
-    /**
-     * Adding a factor needs a verification, except the first set-up within a restricted session.
-     */
     function addFactorVerification(ctx: Context) {
         return getSession(ctx).restricted ? undefined : verifyBeforeWrite(ctx, authVerificationOperations.addFactor);
     }
@@ -69,9 +66,6 @@ export function createAuthSecurityRoutes<P extends AuthPrincipal>({
         return { beforeWrite: async () => await assertVerification(ctx, operation) };
     }
 
-    /**
-     * After a restricted session sets up its second factor, it is replaced with a normal session.
-     */
     async function upgradeRestrictedSession(ctx: Context, factor: AuthFactor) {
         const session = getSession(ctx);
         if (!session.restricted) return;

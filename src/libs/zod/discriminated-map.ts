@@ -63,9 +63,6 @@ export function discriminatedMap<
             const parsed = await wrapValue(key).parseAsync({ [valueKey]: value });
             return parsed[valueKey] as z.output<Schemas[K]>;
         },
-        /**
-         * Like `parse`, but returns the issues (paths under `<valueKey>.*`) instead of throwing.
-         */
         async safeParse<K extends keyof Schemas>(
             key: K,
             value: unknown,

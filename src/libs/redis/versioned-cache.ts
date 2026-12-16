@@ -19,9 +19,6 @@ interface SharedCacheValue<T> {
 }
 
 export interface VersionedCacheDependency {
-    /**
-     * Registers `clearLocal`, which is called when a depended-on entry is invalidated within the same instance.
-     */
     readonly addDependent: (clearLocal: () => void) => void;
     readonly getVersionKeys: () => string[];
 }
@@ -81,7 +78,7 @@ const incrementCacheVersion = createRedisScriptRunner<number>(redisClient, redis
  */
 export class VersionedCache<P extends unknown[], T> {
     /**
-     * `clearLocal` of other caches that depend on this cache, keyed by the entry key they depend on.
+     * `clearLocal` of each cache that depends on this cache, mapped to the entry keys it depends on.
      */
     readonly #dependents = new Map<() => void, Set<string>>();
     readonly #failures: LRUCache<string, { error: unknown }> | undefined;
@@ -120,9 +117,6 @@ export class VersionedCache<P extends unknown[], T> {
         for (const dependency of options.dependsOn ?? []) dependency.addDependent(clearLocal);
     }
 
-    /**
-     * When `entryKey` is not specified, the whole cache is invalidated.
-     */
     #clearDependentsLocal(entryKey?: string) {
         for (const [clearLocal, entryKeys] of this.#dependents) {
             if (entryKey === undefined || entryKeys.has(entryKey)) clearLocal();

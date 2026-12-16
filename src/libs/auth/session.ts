@@ -177,10 +177,6 @@ export async function createAuthSession(
     };
 }
 
-/**
- * Queries the database to confirm the account exists and is enabled: if so, writes a 60-second marker (shared by all
- * workers and machines); if not, kicks everything and returns false.
- */
 async function ensureAuthPrincipalActive(realm: Pick<AuthRealm, 'findActivePrincipalById' | 'name' | 'onSessionsRevoked'>, principalId: string) {
     if (!await realm.findActivePrincipalById(principalId)) {
         await revokeAllAuthSessions(realm, principalId);

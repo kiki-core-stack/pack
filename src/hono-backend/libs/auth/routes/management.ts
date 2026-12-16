@@ -100,10 +100,6 @@ export function createAuthManagementRoutes<P extends AuthPrincipal>(
                 return createApiSuccessResponse(ctx);
             },
         ),
-        /**
-         * Sets a new password without the current one and revokes all of the account's sessions; the actor's own
-         * account included, which logs the actor out.
-         */
         resetPassword: defineAuthRoute(
             {},
             authJson({ password: realm.newPasswordSchema ?? strongPasswordSchema }),

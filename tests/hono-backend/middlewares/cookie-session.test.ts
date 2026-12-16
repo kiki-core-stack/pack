@@ -59,6 +59,15 @@ function createApp(options: Partial<CookieSessionOptions> = {}) {
         },
     );
 
+    app.get(
+        '/clear-and-set',
+        (ctx) => {
+            ctx.clearCookieSession();
+            ctx.cookieSession.count = 1;
+            return ctx.text('ok');
+        },
+    );
+
     return app;
 }
 
@@ -69,14 +78,15 @@ const withToken = (token?: string): RequestInit => ({ headers: token ? { cookie:
 describe.concurrent('cookie session', () => {
     it('should store data in an encrypted cookie and read it back', async ({ expect }) => {
         const app = createApp();
-        const response = await app.request('/set?state=abc');
+        const response = await app.request('/set?state=plain-text');
         const token = getToken(response);
 
         expect(token).toBeDefined();
-        expect(token).not.toContain('abc');
+        // `-` never appears in URL-encoded base64, so this cannot match by chance.
+        expect(token).not.toContain('plain-text');
         expect(response.headers.get('set-cookie')).toMatch(/HttpOnly.*SameSite=Strict|SameSite=Strict.*HttpOnly/);
         expect(response.headers.get('cache-control')).toBe('no-store');
-        expect(await (await app.request('/read', withToken(token))).json()).toStrictEqual({ state: 'abc' });
+        expect(await (await app.request('/read', withToken(token))).json()).toStrictEqual({ state: 'plain-text' });
     });
 
     it('should not set a cookie when nothing changed', async ({ expect }) => {
@@ -86,13 +96,15 @@ describe.concurrent('cookie session', () => {
     });
 
     it('should drop tampered, foreign-key and expired tokens', async ({ expect }) => {
-        const token = getToken(await createApp({ keys: 'a'.repeat(43).concat('=') }).request('/set?state=abc'))!;
         const app = createApp();
-        const tampered = `${token.slice(0, -4)}AAAA`;
+        const ownToken = decodeURIComponent(getToken(await app.request('/set?state=abc'))!);
+        // Flip the first auth tag character only, so just the GCM tag check can reject it.
+        const tampered = encodeURIComponent(`${ownToken.startsWith('A') ? 'B' : 'A'}${ownToken.slice(1)}`);
+        const foreignToken = getToken(await createApp().request('/set?state=abc'))!;
 
         for (const candidate of [
             tampered,
-            token,
+            foreignToken,
         ]) {
             const response = await app.request('/read', withToken(candidate));
             expect(await response.json()).toStrictEqual({});
@@ -165,6 +177,8 @@ describe.concurrent('cookie session', () => {
 
         expect((await app.request('/clear', withToken(token))).headers.get('set-cookie')).toContain('Max-Age=0');
         expect((await app.request('/clear')).headers.get('set-cookie')).toBeNull();
+        const response = await app.request('/clear-and-set', withToken(token));
+        expect(await (await app.request('/read', withToken(getToken(response)))).json()).toStrictEqual({ count: 1 });
     });
 
     it('should reject oversized data and short keys', async ({ expect }) => {
@@ -183,7 +197,7 @@ describe.concurrent('cookie session', () => {
         const response = await app.request('/set?state=abc');
         const token = response.headers.get('set-session')!;
 
-        expect(token).toBeTruthy();
+        expect(response.headers.get('set-cookie')).toBeNull();
         expect(await (await app.request('/read', { headers: { session: token } })).json())
             .toStrictEqual({ state: 'abc' });
     });

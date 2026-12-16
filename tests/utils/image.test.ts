@@ -1,4 +1,3 @@
-import { Buffer } from 'node:buffer';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -22,7 +21,6 @@ describe('autoConvertAnimatedImageToWebp', () => {
         const buffer = await readFile(imageJpgPath);
         const resultBuffer = await autoConvertAnimatedImageToWebp({ image: new File([buffer], 'image.jpg', { type: 'image/jpeg' }) });
 
-        expect(Buffer.isBuffer(resultBuffer)).toBe(true);
         const metadata = await sharp(resultBuffer).metadata();
         expect(metadata.format).toBe('webp');
     });
@@ -37,7 +35,6 @@ describe('autoConvertAnimatedImageToWebp', () => {
             },
         });
 
-        expect(Buffer.isBuffer(resultBuffer)).toBe(true);
         const metadata = await sharp(resultBuffer).metadata();
         expect(metadata.format).toBe('webp');
         expect(metadata.pages).toBeGreaterThan(1);

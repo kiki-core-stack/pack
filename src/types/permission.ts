@@ -86,7 +86,7 @@ export interface PrincipalPermissions {
     permissions: string[];
 
     /**
-     * Passes every permission check (e.g. a super admin).
+     * Passes every permission check with a non-empty requirement (e.g. a super admin).
      */
     unrestricted: boolean;
 }

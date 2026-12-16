@@ -1,5 +1,4 @@
--- The request is the expiry boundary for both deciding and claiming. GETDEL on the decision
--- also elects a single claimant when a worker from a previous release is polling.
+-- The request is the expiry boundary for both deciding and claiming.
 if redis.call("EXISTS", KEYS[1]) == 0 then
     return false
 end

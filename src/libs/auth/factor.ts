@@ -214,7 +214,6 @@ async function verifyTotp(realm: Pick<AuthRealm, 'name'>, setting: AuthPrincipal
         {
             $set: {
                 'totp.lastUsedStep': step,
-                // If the ciphertext was not encrypted with the first key, re-encrypt it with the first key at the same time.
                 ...secret.outdated && { 'totp.secret': encryptAuthSecret(secret.value, context) },
             },
         },

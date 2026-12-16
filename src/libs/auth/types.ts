@@ -77,8 +77,7 @@ export interface StoredAuthSession {
     generation: number;
 
     /**
-     * The idle timeout used at the last write; the key's TTL is computed from it, so after the setting is raised the
-     * session must still be extended within this time.
+     * The idle timeout used at the last write; the key's TTL is computed from it.
      */
     idleTimeoutSeconds: number;
     ip?: string;

@@ -1,5 +1,6 @@
 import {
     describe,
+    expectTypeOf,
     it,
 } from 'vitest';
 
@@ -40,6 +41,9 @@ describe.concurrent('definePermissions', () => {
         ]);
 
         expect(catalog.permissions.admin.role.list).toBe('admin.role.list');
+        expectTypeOf(catalog.keys).toEqualTypeOf<ReadonlyArray<'admin.create' | 'admin.role.list' | 'admin.role.update' | 'log.list'>>();
+        expectTypeOf(catalog.groups).toEqualTypeOf<ReadonlyArray<'admin' | 'admin.role' | 'log'>>();
+        expectTypeOf(catalog.permissions.admin.role.list).toEqualTypeOf<'admin.role.list'>();
     });
 
     it('should resolve sibling, cross-node and indirect requirements', ({ expect }) => {
@@ -74,11 +78,39 @@ describe.concurrent('definePermissions', () => {
         ]);
     });
 
+    it('should resolve cyclic requirements without including the key itself', ({ expect }) => {
+        const { requirements } = definePermissions({
+            a: {
+                children: {
+                    x: { requires: ['y'] },
+                    y: { requires: ['z'] },
+                    z: { requires: ['x'] },
+                },
+            },
+        });
+
+        expect(requirements).toStrictEqual({
+            'a.x': [
+                'a.y',
+                'a.z',
+            ],
+            'a.y': [
+                'a.x',
+                'a.z',
+            ],
+            'a.z': [
+                'a.x',
+                'a.y',
+            ],
+        });
+    });
+
     it('should reject invalid definitions', ({ expect }) => {
         expect(() => definePermissions({ 'a.b': {} })).toThrow('Invalid permission name');
         expect(() => definePermissions({ admin: { children: {} } })).toThrow('has no children');
 
         expect(() => definePermissions({ admin: { children: { create: { requires: ['list'] } } } })).toThrow('requires unknown permission "admin.list"');
+        expect(() => definePermissions({ admin: { children: { list: { requires: ['admin.list'] } } } })).toThrow('"admin.list" requires itself');
     });
 });
 
