@@ -52,6 +52,8 @@ function toCodeKey(realmName: string, purpose: string, subject: string) {
  * Guesses are counted per `(purpose, subject)` and reset only after passing; sending a new code does not reset them,
  * otherwise anyone could get more guesses by resending.
  * Once the threshold is exceeded, the current code is invalidated and `AuthRateLimitError` is thrown.
+ * Behind a high-risk operation verification, call it only after the grant is consumed: a passing code is deleted, and
+ * the client resends the same code with the grant after `verificationRequired`.
  */
 export async function verifyAuthCode(realmName: string, purpose: string, subject: string, code: string) {
     return await consumeAuthCodeAttempt(

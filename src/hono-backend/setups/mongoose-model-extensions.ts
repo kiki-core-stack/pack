@@ -38,6 +38,7 @@ declare module '@kikiutils/mongoose/types' {
     }
 }
 
+// Import before any model is built: models built earlier lack these statics.
 addBeforeMongooseModelBuildHook(
     <
         DocType,

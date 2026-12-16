@@ -106,7 +106,8 @@ export interface AuthRealmOptions<P extends AuthPrincipal = AuthPrincipal> {
 
     /**
      * Supported only when provided: password reset while not logged in, and passing high-risk operation verification
-     * with a verification code for accounts without a second factor.
+     * with a verification code for accounts without a second factor. Required when accounts may have no password:
+     * otherwise an account with neither a password nor a second factor can never pass verification to set either.
      */
     messenger?: AuthRealmMessengerOptions<P>;
     model: AuthPrincipalModel<P>;

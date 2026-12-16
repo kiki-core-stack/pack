@@ -374,6 +374,9 @@ export async function renameAuthPasskey(
 /**
  * Resets an account's two-factor: clears TOTP, passkeys and recovery codes and kicks all sessions; for lost devices.
  * If the account is still subject to enforcement, the next login enters a restricted session to rebind.
+ *
+ * Accepted trade-off: until the owner binds a second factor, anyone knowing the password can bind one first; reset only
+ * after confirming the owner's identity.
  */
 export async function resetAuthTwoFactor(
     realm: Pick<AuthRealm, 'name' | 'onEvent' | 'onSessionsRevoked'>,

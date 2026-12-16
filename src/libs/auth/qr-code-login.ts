@@ -60,8 +60,9 @@ async function assertQrCodeLoginEnabled(realm: Pick<AuthRealm, 'getConfig'>) {
 }
 
 /**
- * Creates a QR code login request on a device that is not logged in. `qrToken` goes in the QR URL; `pollSecret` stays
- * only on that device, so having only `qrToken` (e.g. from photographing the screen) cannot obtain a session.
+ * Creates a QR code login request on a device that is not logged in. `qrToken` goes in the QR URL's fragment, keeping
+ * it out of access logs; `pollSecret` stays only on that device, so having only `qrToken` (e.g. from photographing the
+ * screen) cannot obtain a session.
  */
 export async function createAuthQrCodeLogin(realm: Pick<AuthRealm, 'getConfig' | 'name'>, request: AuthRequestInfo) {
     await assertQrCodeLoginEnabled(realm);

@@ -69,6 +69,7 @@ export function createHonoAuth<P extends AuthPrincipal>(realm: AuthRealm<P>, opt
         }
 
         // Sibling entrances under the same registrable domain are same-site, so SameSite cookies do not stop them.
+        // `hono/csrf` is not used: it skips JSON content types.
         if (!safeHttpMethods.has(ctx.req.method) && ctx.req.header('origin') !== realm.origin) {
             throw new AuthError('originNotAllowed');
         }

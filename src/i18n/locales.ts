@@ -5,7 +5,8 @@ export const defaultLocale = 'zh-TW' satisfies Locale;
 /**
  * The only list of supported locales: backends negotiate against it and frontends build their i18n `locales` from it
  * (`language` is the BCP 47 tag for `<html lang>`). Every project supports all of them, since each layer's catalogs
- * must cover every locale.
+ * must cover every locale. Adding one also needs, without type checks, each frontend's locale file and a codegen
+ * rerun.
  */
 export const localeDefinitions = [
     {

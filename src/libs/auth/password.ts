@@ -190,6 +190,9 @@ async function overwriteAuthPassword<P extends AuthPrincipal>(
  * First step of password reset while not logged in: sends the reset token to the account. Returns normally whether or
  * not the account exists or the message was sent, and does not wait for sending to finish, so the response does not
  * reveal whether the account exists.
+ *
+ * Accepted trade-off: repeated requests by others use up the account's send quota, so its owner gets no new link until
+ * the window ends.
  */
 export async function requestAuthPasswordReset<P extends AuthPrincipal>(
     realm: AuthRealm<P>,
@@ -233,7 +236,8 @@ export async function requestAuthPasswordReset<P extends AuthPrincipal>(
 
 /**
  * Resets an account's password (without comparing the current one) and kicks all sessions, e.g. password reset while
- * not logged in; `context` records the operator and the request.
+ * not logged in; `context` records the operator and the request. Project code that writes only the password calls this;
+ * writing the password together with other fields goes through `revokeAllAuthSessionsAround`.
  */
 export async function resetAuthPassword<P extends AuthPrincipal>(
     realm: AuthRealm<P>,

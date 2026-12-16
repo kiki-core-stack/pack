@@ -37,6 +37,8 @@ export interface AuthRouteMeta {
     /**
      * High-risk operation name: the request must carry a one-time verification grant for it in the
      * `X-Auth-Verification` header. A function can append the target, e.g. `deleteProject:<id>`.
+     * Consumed before validation and the handler, so a later failure wastes the grant; routes with fallible
+     * preconditions call `assertVerification` after checking them, right before writing.
      */
     verification?: ((ctx: Context) => string) | string;
 }

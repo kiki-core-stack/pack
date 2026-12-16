@@ -2,6 +2,7 @@
   "name": "@kiki-core-stack/pack",
   "type": "module",
   "version": "0.0.0",
+  "description": "Code shared by kiki-core-stack (KCS) repos: models, constants, types, API errors, i18n, permissions, zod extensions, storage and provider adapters, and Hono backend components. Consumed by git commit, not published to npm.",
   "author": "kiki-kanri",
   "license": "MIT",
   "sideEffects": [

@@ -41,4 +41,5 @@ const schema = new Schema<AuthEvent, AuthEventModel>(
 
 schema.index({ createdAt: 1 }, { expireAfterSeconds: 180 * 86400 });
 
+// pack provides no list route: backends query with their own pagination and must always filter by `realm` and `principalId`.
 export const AuthEventModel = buildMongooseModel<AuthEvent, AuthEventModel>('auth.events', 'AuthEvent', schema);

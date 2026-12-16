@@ -21,6 +21,8 @@ const standardLimit = {
     windowSeconds: 900,
 };
 
+// Accepted trade-off: anyone can lock an account's password login for up to one window via the per-identifier limit;
+// passkey login is unaffected.
 const authRateLimits = {
     codeBySubject: standardLimit,
     codeSendBySubject: standardLimit,

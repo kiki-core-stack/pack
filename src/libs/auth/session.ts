@@ -268,6 +268,9 @@ export async function readAuthSessionGeneration(realm: Pick<AuthRealm, 'name'>, 
  * Kicks all of the account's sessions: increments the generation counter (a single atomic command), after which
  * sessions with a mismatched generation are all invalid, so sessions being created concurrently are not missed; then
  * clears the previous generation's sessions and index. Returns the IDs of the kicked sessions.
+ *
+ * Project code that deactivates an account calls this directly (no model hooks are involved); otherwise the active
+ * check only catches it within about 60 seconds.
  */
 export async function revokeAllAuthSessions(realm: Pick<AuthRealm, 'name' | 'onSessionsRevoked'>, principalId: string) {
     return await revokeAuthSessionGeneration(realm, principalId);
