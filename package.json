@@ -163,7 +163,7 @@
     "@johnnymorganz/stylua-bin": "^2.7.0",
     "@kikiutils/eslint-config": "^12.4.0",
     "@kikiutils/mongoose": "^11.0.0",
-    "@kikiutils/shared": "^25.0.1",
+    "@kikiutils/shared": "^25.1.0",
     "@kikiutils/tsconfigs": "^8.0.0",
     "@simplewebauthn/server": "^14.2.0",
     "@types/bun": "^1.4.5",
