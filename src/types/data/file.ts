@@ -6,7 +6,7 @@ export interface FileData extends BaseMongooseModelData<true, false> {
     /**
      * Without the leading dot; absent when the type cannot be detected from the content.
      */
-    extension?: string;
+    extension?: string | undefined;
 
     /**
      * SHA-256 of the content (hex); also the public storage key, see `getPublicFileKey`.

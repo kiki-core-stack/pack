@@ -38,8 +38,8 @@ export interface AuthRealmEvent extends RecordAuthEventInput {
  * Information about the requesting client; the IP comes from the backend's trusted proxy settings.
  */
 export interface AuthRequestInfo {
-    ip?: string;
-    userAgent?: string;
+    ip?: string | undefined;
+    userAgent?: string | undefined;
 }
 
 export interface AuthSession extends StoredAuthSession {
