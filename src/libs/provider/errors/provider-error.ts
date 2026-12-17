@@ -1,3 +1,6 @@
+import { isAxiosError } from 'axios';
+import type { AxiosError } from 'axios';
+
 export type ProviderErrorOutcome = 'not-accepted' | 'unknown';
 
 interface ProviderErrorOptions extends ErrorOptions {
@@ -17,9 +20,21 @@ export class ProviderError extends Error {
     readonly retryable: boolean;
 
     constructor(message: string, options: ProviderErrorOptions) {
-        super(message, options);
+        super(message, isAxiosError(options.cause) ? { cause: toLogSafeAxiosError(options.cause) } : options);
         this.name = 'ProviderError';
         this.outcome = options.outcome;
         this.retryable = options.retryable ?? false;
     }
+}
+
+// Axios errors keep the request config (auth headers, credential form bodies), which loggers print in full.
+function toLogSafeAxiosError(error: AxiosError) {
+    return Object.assign(
+        new Error(error.message),
+        {
+            code: error.code,
+            name: error.name,
+            status: error.response?.status,
+        },
+    );
 }
