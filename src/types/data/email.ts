@@ -4,15 +4,13 @@ import type { EmailSenderIdentityKey } from '../../constants/email';
 import type { SendRecordStatus } from '../../constants/send-record';
 import type { EmailProviderConfigVariant } from '../email';
 
+import type { ProviderBaseData } from './provider';
+
 import type { WithAdminAuditData } from './';
 
 export type EmailProviderData = EmailProviderBaseData & EmailProviderConfigVariant;
 
-export interface EmailProviderBaseData extends BaseMongooseModelData, WithAdminAuditData {
-    apiProxyUrl?: string | undefined;
-    cacheKey: string;
-    enabled: boolean;
-    name: string;
+export interface EmailProviderBaseData extends ProviderBaseData {
     priority: number;
 }
 
