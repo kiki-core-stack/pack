@@ -20,11 +20,12 @@ export function getFileStorage(visibility: FileStorageVisibility) {
     if (client) return client;
     const bucket = `${getRequiredEnv('PROJECT_NAME')}-${getRequiredEnv('ENVIRONMENT')}-${visibility}`;
     if (!bucketNamePattern.test(bucket)) throw new Error(`Invalid file storage bucket name: ${bucket}`);
+    const region = process.env.FILE_STORAGE_S3_REGION;
     client = new S3Client({
         accessKeyId: getRequiredEnv('FILE_STORAGE_S3_ACCESS_KEY_ID'),
         bucket,
         endpoint: getRequiredEnv('FILE_STORAGE_S3_ENDPOINT'),
-        region: process.env.FILE_STORAGE_S3_REGION || undefined,
+        ...region ? { region } : {},
         secretAccessKey: getRequiredEnv('FILE_STORAGE_S3_SECRET_ACCESS_KEY'),
     });
 

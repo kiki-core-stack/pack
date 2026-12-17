@@ -1,4 +1,5 @@
 import { EnhancedDate } from '@kikiutils/shared/classes/enhanced-date';
+import { pick } from 'es-toolkit';
 import type {
     Context,
     Env,
@@ -110,14 +111,19 @@ export async function listAuthSessionData(realm: Pick<AuthRealm, 'getConfig' | '
     return {
         count: sessions.length,
         list: sessions.map((session): AuthSessionData => ({
-            approvedBySessionId: session.approvedBySessionId,
+            ...pick(
+                session,
+                [
+                    'approvedBySessionId',
+                    'ip',
+                    'userAgent',
+                ],
+            ),
             createdAt: new EnhancedDate(session.createdAt).toISOString(),
             current: session.id === currentSessionId,
             factors: session.factors,
             id: session.id,
-            ip: session.ip,
             lastActiveAt: new EnhancedDate(session.lastActiveAt).toISOString(),
-            userAgent: session.userAgent,
         })),
     };
 }

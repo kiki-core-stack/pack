@@ -147,7 +147,7 @@ async function issueAuthSession(
     realm: Pick<AuthRealm, 'getConfig' | 'name' | 'onEvent' | 'onSessionsRevoked' | 'scope'>,
     principalId: string,
     generation: number,
-    factors: AuthFactor[],
+    factors: [AuthFactor, ...AuthFactor[]],
     request: AuthRequestInfo,
     restricted = false,
 ): Promise<AuthLoginOutcome> {
@@ -166,8 +166,8 @@ async function issueAuthSession(
     await recordAuthEvent(
         realm,
         {
-            factor: factors.at(-1),
-            metadata: restricted ? { restricted } : undefined,
+            factor: factors.at(-1)!,
+            ...restricted ? { metadata: { restricted } } : {},
             principalId,
             request,
             sessionId: created.session.id,

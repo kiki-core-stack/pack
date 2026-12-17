@@ -50,9 +50,11 @@ export function deleteAuthSessionCookie(ctx: Context, realm: Pick<AuthRealm, 'co
 }
 
 export function getAuthRequestInfo(ctx: Context, options: HonoAuthOptions): AuthRequestInfo {
+    const ip = options.getClientIp(ctx);
+    const userAgent = ctx.req.header('user-agent');
     return {
-        ip: options.getClientIp(ctx),
-        userAgent: ctx.req.header('user-agent'),
+        ...ip === undefined ? {} : { ip },
+        ...userAgent === undefined ? {} : { userAgent },
     };
 }
 

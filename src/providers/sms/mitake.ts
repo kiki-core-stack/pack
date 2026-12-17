@@ -13,11 +13,11 @@ import { BaseSmsProvider } from './base';
 import type { LeanedSmsProvider } from './';
 
 interface ResponseData {
-    accountPoint?: string;
-    message?: string;
+    accountPoint: string | undefined;
+    message: string | undefined;
     raw: string;
-    statusCode?: string;
-    transactionId?: string;
+    statusCode: string | undefined;
+    transactionId: string | undefined;
 }
 
 const apiErrorResponseCodeToMessageMap: Readonly<Record<string, string>> = {
@@ -72,7 +72,7 @@ export class SmsMitakeProvider extends BaseSmsProvider<SmsProviderCode.Mitake> {
                 {
                     headers: { 'content-type': 'application/x-www-form-urlencoded' },
                     responseType: 'text',
-                    signal,
+                    ...signal ? { signal } : {},
                     transformRequest: (data: Record<string, string>) => new URLSearchParams(data).toString(),
                 },
             );
@@ -128,7 +128,7 @@ export class SmsMitakeProvider extends BaseSmsProvider<SmsProviderCode.Mitake> {
                     headers: { 'content-type': 'application/x-www-form-urlencoded' },
                     params: { CharsetURL: 'UTF-8' },
                     responseType: 'text',
-                    signal,
+                    ...signal ? { signal } : {},
                     transformRequest: (data: Record<string, string>) => new URLSearchParams(data).toString(),
                 },
             );
@@ -158,6 +158,6 @@ export class SmsMitakeProvider extends BaseSmsProvider<SmsProviderCode.Mitake> {
             );
         }
 
-        return { transactionId: parsedResponse.transactionId };
+        return parsedResponse.transactionId === undefined ? {} : { transactionId: parsedResponse.transactionId };
     }
 }

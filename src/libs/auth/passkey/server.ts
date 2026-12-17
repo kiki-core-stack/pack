@@ -80,7 +80,7 @@ export async function createAuthPasskeyAuthenticationOptions(
             'webauthn',
             {
                 challenge: options.challenge,
-                principalId: setting?.principalId.toString(),
+                ...setting ? { principalId: setting.principalId.toString() } : {},
                 purpose,
             } satisfies AuthPasskeyChallenge,
         ),

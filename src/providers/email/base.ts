@@ -8,7 +8,7 @@ import type { EmailProviderConfigByCode } from '../../types/email';
 import type { LeanedEmailProvider } from './';
 
 export abstract class BaseEmailProvider<C extends EmailProviderCode> {
-    protected readonly apiProxyUrl?: string;
+    protected readonly apiProxyUrl?: string | undefined;
     protected readonly config: EmailProviderConfigByCode[C];
 
     constructor(provider: LeanedEmailProvider) {

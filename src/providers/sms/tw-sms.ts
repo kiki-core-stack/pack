@@ -75,7 +75,7 @@ export class SmsTwSmsProvider extends BaseSmsProvider<SmsProviderCode.TwSms> {
                         password: this.config.password,
                         username: this.config.username,
                     },
-                    signal,
+                    ...signal ? { signal } : {},
                 },
             );
         } catch (error) {
@@ -128,7 +128,7 @@ export class SmsTwSmsProvider extends BaseSmsProvider<SmsProviderCode.TwSms> {
                         password: this.config.password,
                         username: this.config.username,
                     },
-                    signal,
+                    ...signal ? { signal } : {},
                 },
             );
         } catch (error) {
@@ -155,6 +155,7 @@ export class SmsTwSmsProvider extends BaseSmsProvider<SmsProviderCode.TwSms> {
             );
         }
 
-        return { transactionId: response?.data?.msgid?.toString() };
+        const transactionId = response?.data?.msgid?.toString();
+        return transactionId === undefined ? {} : { transactionId };
     }
 }

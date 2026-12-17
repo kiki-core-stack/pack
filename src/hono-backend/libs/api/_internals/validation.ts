@@ -20,7 +20,7 @@ type ZodLocaleError = ReturnType<typeof zhTW>['localeError'];
 
 export interface StandardSchemaIssue {
     readonly message: string;
-    readonly path?: ReadonlyArray<PropertyKey | { readonly key: PropertyKey }>;
+    readonly path?: ReadonlyArray<PropertyKey | { readonly key: PropertyKey }> | undefined;
 }
 
 /**

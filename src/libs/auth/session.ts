@@ -125,17 +125,18 @@ export async function createAuthSession(
     const now = Date.now();
     const secret = generateRandomToken();
     const sessionId = generateRandomToken(16);
+    const userAgent = truncateAuthUserAgent(input.request.userAgent);
     const storedSession: StoredAuthSession = {
-        approvedBySessionId: input.approvedBySessionId,
+        ...input.approvedBySessionId === undefined ? {} : { approvedBySessionId: input.approvedBySessionId },
         createdAt: now,
         factors: input.factors,
         generation: input.generation,
         idleTimeoutSeconds: config.session.idleTimeoutSeconds,
-        ip: input.request.ip,
+        ...input.request.ip === undefined ? {} : { ip: input.request.ip },
         lastActiveAt: now,
         restricted: input.restricted ?? false,
         secretHash: cryptoSha256(secret),
-        userAgent: truncateAuthUserAgent(input.request.userAgent),
+        ...userAgent === undefined ? {} : { userAgent },
     };
 
     const maxAgeSeconds = storedSession.restricted ? restrictedSessionTtlSeconds : config.session.absoluteTimeoutSeconds;

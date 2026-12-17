@@ -116,7 +116,7 @@ export async function recordAuthRateLimitAround<T>(
                 {
                     factor,
                     principalId,
-                    request,
+                    ...request ? { request } : {},
                     type: AuthEventType.RateLimited,
                 },
             );

@@ -45,7 +45,7 @@ export async function autoConvertAnimatedImageToWebp(input: AutoConvertAnimatedI
             alphaQuality: 85,
             ...input.outputOptions,
         },
-        resizeOptions: input.resizeOptions,
+        ...input.resizeOptions ? { resizeOptions: input.resizeOptions } : {},
     });
 }
 

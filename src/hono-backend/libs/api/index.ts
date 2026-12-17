@@ -4,7 +4,7 @@ export function createApiSuccessResponseData<D extends object | undefined = unde
     data?: D,
 ): ApiSuccessResponseData<D> {
     return {
-        data,
+        ...data === undefined ? {} : { data },
         success: true,
     };
 }

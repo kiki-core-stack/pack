@@ -96,7 +96,7 @@ function createSchema(options: CustomFileOptions) {
                 [value],
                 file?.name ?? '',
                 {
-                    lastModified: file?.lastModified,
+                    ...file ? { lastModified: file.lastModified } : {},
                     type: detectedMimeType,
                 },
             );

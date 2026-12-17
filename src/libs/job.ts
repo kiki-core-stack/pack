@@ -25,6 +25,6 @@ export async function createJobOutboxEvents(events: CreateJobOutboxEventInput[],
                 payload: await jobOutboxEventPayloadVariants.parse(input.type, input.payload),
             };
         })),
-        { session },
+        session ? { session } : {},
     );
 }

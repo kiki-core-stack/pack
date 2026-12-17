@@ -85,7 +85,7 @@ export async function recordAuthFailure(
         realm,
         {
             factor,
-            metadata: error instanceof AuthError ? { reason: error.code } : undefined,
+            ...error instanceof AuthError ? { metadata: { reason: error.code } } : {},
             principalId,
             request,
             type,

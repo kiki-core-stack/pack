@@ -1,3 +1,5 @@
+import { pick } from 'es-toolkit';
+
 import { AuthEventModel } from '../../models/auth/event';
 import { logger } from '../_internals/logger';
 
@@ -12,17 +14,24 @@ const maxAuthUserAgentLength = 512;
  */
 export async function recordAuthEvent(realm: Pick<AuthRealm, 'name' | 'onEvent'>, input: RecordAuthEventInput) {
     try {
+        const ip = input.request?.ip;
+        const userAgent = truncateAuthUserAgent(input.request?.userAgent);
         await AuthEventModel.create({
+            ...pick(
+                input,
+                [
+                    'factor',
+                    'metadata',
+                    'sessionId',
+                ],
+            ),
             actorPrincipalId: input.actor?.principalId ?? input.principalId,
             actorRealm: input.actor?.realm ?? realm.name,
-            factor: input.factor,
-            ip: input.request?.ip,
-            metadata: input.metadata,
+            ...ip === undefined ? {} : { ip },
             principalId: input.principalId,
             realm: realm.name,
-            sessionId: input.sessionId,
             type: input.type,
-            userAgent: truncateAuthUserAgent(input.request?.userAgent),
+            ...userAgent === undefined ? {} : { userAgent },
         });
 
         await realm.onEvent?.({

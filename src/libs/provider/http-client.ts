@@ -3,7 +3,7 @@ import { HttpProxyAgent } from 'http-proxy-agent';
 import { HttpsProxyAgent } from 'https-proxy-agent';
 
 interface ProviderHttpClientOptions {
-    apiProxyUrl?: string;
+    apiProxyUrl?: string | undefined;
     baseURL?: string;
 }
 
@@ -18,9 +18,9 @@ export function createProviderHttpClient({
     const httpsAgent = apiProxyUrl ? new HttpsProxyAgent(apiProxyUrl) : undefined;
     return {
         axiosInstance: axios.create({
-            baseURL,
-            httpAgent,
-            httpsAgent,
+            ...baseURL === undefined ? {} : { baseURL },
+            ...httpAgent ? { httpAgent } : {},
+            ...httpsAgent ? { httpsAgent } : {},
             proxy: false,
         }),
         close() {

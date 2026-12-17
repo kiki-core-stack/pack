@@ -37,10 +37,11 @@ export async function uploadFileAndCreateDocument(input: BinaryInput) {
     if (existingFile) return existingFile;
     const fileType = await fileTypeFromBuffer(buffer);
     const mimeType = fileType?.mime.toLowerCase() ?? 'application/octet-stream';
+    const image = mimeType.startsWith('image/') ? await getImageData(buffer) : undefined;
     const fileData = {
-        extension: fileType?.ext,
+        ...fileType ? { extension: fileType.ext } : {},
         hash,
-        image: mimeType.startsWith('image/') ? await getImageData(buffer) : undefined,
+        ...image ? { image } : {},
         mimeType,
         size: buffer.length,
     };

@@ -149,22 +149,28 @@ export async function getAuthSecurityOverview<P extends AuthPrincipal>(
             createdAt: passkey.createdAt.toISOString(),
             deviceType: passkey.deviceType,
             id: passkey.credentialId,
-            lastUsedAt: passkey.lastUsedAt?.toISOString(),
+            ...passkey.lastUsedAt ? { lastUsedAt: passkey.lastUsedAt.toISOString() } : {},
             name: passkey.name,
         })),
         passwordChangeRequiresCurrentPassword: !!principal && isAuthCurrentPasswordRequired(realm, principal),
         qrCodeLoginEnabled: config.qrCodeLoginEnabled,
         recoveryCodesRemaining: setting?.recoveryCodes.filter((recoveryCode) => !recoveryCode.usedAt).length ?? 0,
-        totpConfirmedAt: setting?.totp?.confirmedAt.toISOString(),
+        ...setting?.totp ? { totpConfirmedAt: setting.totp.confirmedAt.toISOString() } : {},
         twoFactor: {
             enabled: !!setting?.twoFactorEnabled,
             enforced: !!setting?.twoFactorEnforced,
             required: config.twoFactorRequired,
         },
-        webauthn: realm.webauthn && {
-            rpId: realm.webauthn.rpId,
-            userHandle: options.forSelf ? setting?.webauthnUserHandle : undefined,
-        },
+        ...realm.webauthn
+            ? {
+                webauthn: {
+                    rpId: realm.webauthn.rpId,
+                    ...options.forSelf && setting?.webauthnUserHandle !== undefined
+                        ? { userHandle: setting.webauthnUserHandle }
+                        : {},
+                },
+            }
+            : {},
     };
 }
 

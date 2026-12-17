@@ -12,7 +12,7 @@ export async function createAdminLog(input: CreateAdminLogInput, session?: Clien
                 metadata: await adminLogMetadataVariants.parse(input.type, input.metadata),
             },
         ],
-        { session },
+        session ? { session } : {},
     );
 
     return adminLog!;

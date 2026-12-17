@@ -38,7 +38,7 @@ function createApp(options: Partial<CookieSessionOptions> = {}) {
     app.get(
         '/set',
         (ctx) => {
-            ctx.cookieSession.state = ctx.req.query('state');
+            ctx.cookieSession.state = ctx.req.query('state')!;
             return ctx.text('ok');
         },
     );

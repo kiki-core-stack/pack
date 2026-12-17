@@ -36,7 +36,7 @@ interface AuthErrorOptions extends ErrorOptions {
  */
 export class AuthError extends Error {
     readonly code: AuthErrorCode;
-    readonly data?: AuthVerificationRequiredErrorData;
+    readonly data?: AuthVerificationRequiredErrorData | undefined;
 
     constructor(code: 'verificationRequired', options: AuthErrorOptions & { data: AuthVerificationRequiredErrorData });
     constructor(code: Exclude<AuthErrorCode, 'verificationRequired'>, options?: ErrorOptions);

@@ -41,7 +41,7 @@ export class ApiError<Definition extends ApiErrorDefinition = ApiErrorDefinition
             errorCode: this.errorCode,
             errorData: this.errorData,
             message: this.definition.message[locale],
-            requestId,
+            ...requestId === undefined ? {} : { requestId },
             success: false,
         };
     }
@@ -72,12 +72,12 @@ export function defineApiErrors<
 ) {
     const codeCatalogs = selectLocaleCatalogs(catalogs, select);
     const definitions: Record<string, ApiErrorDefinition> = {};
-    for (const [code, { errorData, ...input }] of objectEntries(inputs)) {
+    for (const [code, { errorData, status }] of objectEntries(inputs)) {
         definitions[code] = Object.freeze({
-            ...input,
             code,
-            errorDataSchema: errorData,
+            ...errorData ? { errorDataSchema: errorData } : {},
             message: selectLocaleCatalogs(codeCatalogs, (messages) => messages[code]),
+            status,
         });
     }
 

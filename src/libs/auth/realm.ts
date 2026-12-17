@@ -205,8 +205,9 @@ export function defineAuthRealm<P extends AuthPrincipal>(options: AuthRealmOptio
     }
 
     const findPrincipalById = async (principalId: string) => await options.model.findById(principalId);
+    const { webauthn, ...realmOptions } = options;
     const realm: AuthRealm<P> = {
-        ...options,
+        ...realmOptions,
         cookieSameSite: options.cookieSameSite ?? 'strict',
         findActivePrincipalById: async (principalId) => {
             const principal = await findPrincipalById(principalId);
@@ -214,7 +215,7 @@ export function defineAuthRealm<P extends AuthPrincipal>(options: AuthRealmOptio
         },
         findPrincipalById,
         getConfig: async () => (await getPlatformConfig(options.scope)).auth,
-        webauthn: options.webauthn && { rpId: origin.hostname },
+        ...webauthn ? { webauthn: { rpId: origin.hostname } } : {},
     };
 
     authRealmNames.add(realm.name);

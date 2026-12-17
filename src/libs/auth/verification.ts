@@ -120,5 +120,6 @@ export async function sendAuthVerificationCode<P extends AuthPrincipal>(
         )
     ) throw new AuthError('verificationCodeUnavailable');
 
-    return { destinationHint: realm.messenger.getDestinationHint?.(principal) };
+    const destinationHint = realm.messenger.getDestinationHint?.(principal);
+    return destinationHint === undefined ? {} : { destinationHint };
 }

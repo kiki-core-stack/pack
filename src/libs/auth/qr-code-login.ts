@@ -69,13 +69,14 @@ export async function createAuthQrCodeLogin(realm: Pick<AuthRealm, 'getConfig' |
     await consumeAuthAttempt(realm.name, 'unauthenticatedChallengeByIp', request.ip ?? '');
     const pollSecret = generateRandomToken();
     const qrToken = generateRandomToken();
+    const userAgent = truncateAuthUserAgent(request.userAgent);
     await redisClient.set(
         qrCodeLoginKeys(realm, qrToken)[0],
         JSON.stringify({
             createdAt: EnhancedDate.now(),
-            ip: request.ip,
+            ...request.ip === undefined ? {} : { ip: request.ip },
             pollSecretHash: cryptoSha256(pollSecret),
-            userAgent: truncateAuthUserAgent(request.userAgent),
+            ...userAgent === undefined ? {} : { userAgent },
         } satisfies QrCodeLoginRequest),
         'EX',
         qrCodeLoginTtlSeconds.toString(),
