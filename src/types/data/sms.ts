@@ -8,7 +8,7 @@ import type { WithAdminAuditData } from './';
 export type SmsProviderData = SmsProviderBaseData & SmsProviderConfigVariant;
 
 export interface SmsProviderBaseData extends BaseMongooseModelData, WithAdminAuditData {
-    apiProxyUrl?: string;
+    apiProxyUrl?: string | undefined;
     balance?: string;
     cacheKey: string;
     enabled: boolean;

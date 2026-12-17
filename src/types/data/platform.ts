@@ -17,6 +17,6 @@ export interface PlatformIpAccessPolicyData extends BaseMongooseModelData, WithA
     ipEntries: string[];
     mode: PlatformIpAccessPolicyMode;
     name: string;
-    note?: string;
+    note?: string | undefined;
     targets: PlatformIpAccessPolicyTarget[];
 }

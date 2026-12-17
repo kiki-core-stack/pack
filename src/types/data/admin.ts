@@ -8,7 +8,7 @@ export type AdminLogData = AdminLogBaseData & AdminLogMetadataVariant;
 
 export interface AdminData extends BaseMongooseModelData {
     account: string;
-    email?: string;
+    email?: string | undefined;
     enabled: boolean;
     isSuperAdmin: boolean;
     password?: string;

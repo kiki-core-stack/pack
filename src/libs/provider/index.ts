@@ -1,7 +1,7 @@
 import { cryptoMd5 } from '@kikiutils/shared/crypto-hash';
 
 interface ProviderCacheKeySource {
-    apiProxyUrl?: string;
+    apiProxyUrl?: string | undefined;
     code: number;
     config: unknown;
 }

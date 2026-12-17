@@ -9,7 +9,7 @@ import type { WithAdminAuditData } from './';
 export type EmailProviderData = EmailProviderBaseData & EmailProviderConfigVariant;
 
 export interface EmailProviderBaseData extends BaseMongooseModelData, WithAdminAuditData {
-    apiProxyUrl?: string;
+    apiProxyUrl?: string | undefined;
     cacheKey: string;
     enabled: boolean;
     name: string;
