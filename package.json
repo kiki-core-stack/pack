@@ -2,9 +2,7 @@
   "name": "@kiki-core-stack/pack",
   "type": "module",
   "version": "0.0.0",
-  "description": "Code shared by kiki-core-stack (KCS) repos: models, constants, types, API errors, i18n, permissions, zod extensions, storage and provider adapters, and Hono backend components. Consumed by git commit, not published to npm.",
-  "author": "kiki-kanri",
-  "license": "MIT",
+  "private": true,
   "sideEffects": [
     "./src/hono-backend/setups/mongoose-model-extensions.ts",
     "./src/models/**/*"
@@ -165,7 +163,7 @@
     "@kikiutils/eslint-config": "^12.5.0",
     "@kikiutils/mongoose": "^11.1.1",
     "@kikiutils/shared": "^25.2.0",
-    "@kikiutils/tsconfigs": "^8.1.0",
+    "@kikiutils/tsconfigs": "^8.1.1",
     "@simplewebauthn/server": "^14.2.1",
     "@types/bun": "^1.4.5",
     "@types/node": "^26.6.12",
