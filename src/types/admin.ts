@@ -22,6 +22,6 @@ export type CreateAdminLogInput<T extends AdminLogType = AdminLogType> =
   & DiscriminatedFieldVariant<'type', 'metadata', AdminLogMetadataInputByType, T>
   & {
       admin: string | Types.ObjectId;
-      ip?: string;
-      note?: string;
+      ip?: string | undefined;
+      note?: string | undefined;
   };

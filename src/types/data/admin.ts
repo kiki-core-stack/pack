@@ -17,8 +17,8 @@ export interface AdminData extends BaseMongooseModelData {
 
 export interface AdminLogBaseData extends BaseMongooseModelData<true, false> {
     admin: Partial<AdminData>;
-    ip?: string;
-    note?: string;
+    ip?: string | undefined;
+    note?: string | undefined;
 }
 
 export interface AdminRoleData extends BaseMongooseModelData, WithAdminAuditData {
