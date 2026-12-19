@@ -82,6 +82,12 @@ export function expandPermissionRequirements(
     ];
 }
 
+export function hasAllPermissions(granted: PrincipalPermissions, keys: readonly string[]) {
+    if (granted.unrestricted) return true;
+    const grantedKeys = new Set(granted.permissions);
+    return keys.every((key) => grantedKeys.has(key));
+}
+
 /**
  * Each pattern is an exact key or `group.*` (any key within the group). The principal passes when any granted key
  * matches at least one pattern and none of the `!`-prefixed exclusions, e.g. `['catHouse.*', '!catHouse.job.*']` means
