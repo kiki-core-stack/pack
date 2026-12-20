@@ -13,8 +13,9 @@ import {
 // @ts-expect-error Node's type stripping needs the `.ts` extension, which this tsconfig does not allow.
 import * as WsIoEventNames from '../src/constants/ws.io-event-names.ts';
 
+const eventNamesByZone: Record<string, Record<string, string>> = WsIoEventNames;
 const eventNamesByValue = new Map<string, string>();
-for (const [zone, names] of objectEntries(WsIoEventNames)) {
+for (const [zone, names] of objectEntries(eventNamesByZone)) {
     for (const [key, value] of objectEntries(names)) {
         const eventName = `${zone}.${key}`;
         const existingEventName = eventNamesByValue.get(value);
@@ -58,7 +59,7 @@ if (unexpectedEntry) throw new Error(`Unexpected entry in ${outputDirPath.toStri
 await Promise.all(staleEntries.map(async (entry) => await outputDirPath.join(entry.name).rm()));
 
 await Promise.all(
-    objectEntries(WsIoEventNames).map(async ([zone, names]) => {
+    objectEntries(eventNamesByZone).map(async ([zone, names]) => {
         const fileName = `${snakeCase(zone)}.rs`;
         const fileContentLines = objectEntries(names).map(
             ([key, value]) => `pub const ${constantCase(key)}: &str = "${value}";`,
@@ -68,4 +69,4 @@ await Promise.all(
     }),
 );
 
-await outputDirPath.join('mod.rs').writeFile(toRustSource(objectKeys(WsIoEventNames).sort().map((zone) => `pub mod ${snakeCase(zone)};`)));
+await outputDirPath.join('mod.rs').writeFile(toRustSource(objectKeys(eventNamesByZone).sort().map((zone) => `pub mod ${snakeCase(zone)};`)));
