@@ -5,7 +5,7 @@ import type {
     AuthFactor,
     AuthSecondFactor,
 } from '../../types/auth';
-import { verifyPasswordWithArgon2 } from '../password-argon2';
+import { verifyPasswordHash } from '../password-hash';
 
 import { assertAuthIpAccess } from './access';
 import {
@@ -268,7 +268,7 @@ export async function loginWithAuthPassword<P extends AuthPrincipal>(
     const principal = identifiedId ? await realm.findPrincipalById(identifiedId) : null;
     const passwordVerified = principal
         ? await verifyAuthPrincipalPassword(realm, principal, password)
-        : await verifyPasswordWithArgon2(undefined, password);
+        : await verifyPasswordHash(undefined, password);
 
     if (!principal || !passwordVerified || !realm.isPrincipalActive(principal)) {
         const failure = new AuthError('invalidCredentials');

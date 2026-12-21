@@ -1,5 +1,7 @@
 import { AuthEventType } from '../../constants/auth';
 import { logger } from '../_internals/logger';
+import type { PasswordHash } from '../password-hash';
+import { hashPassword } from '../password-hash';
 
 import { assertAuthIpAccess } from './access';
 import {
@@ -75,19 +77,13 @@ export async function changeAuthPassword<P extends AuthPrincipal>(
 
         await clearAuthAttempts(realm.name, 'currentPasswordByPrincipal', principalId);
         if (hasAuthSecondFactor(realm, await findAuthPrincipalSetting(realm, principalId))) await assertVerification();
+        const passwordHash = await hashPassword(newPassword);
         // Write only if the password is still the one just verified: if another request (e.g. an admin reset) changed the password in the meantime, a newer password must not be overwritten.
-        // When nothing was written, verify once more with the latest account: the automatic rehash during verification replaces the hash while the password stays the same, in which case write again with the new hash.
         await revokeAllAuthSessionsAround(
             realm,
             principalId,
             async () => {
-                if (await setAuthPassword(realm, principal, newPassword)) return;
-                const reloadedPrincipal = await realm.findPrincipalById(principalId);
-                if (
-                    !reloadedPrincipal
-                    || !await verifyAuthPrincipalPassword(realm, reloadedPrincipal, currentPassword)
-                    || !await setAuthPassword(realm, reloadedPrincipal, newPassword)
-                ) throw new AuthError('incorrectPassword');
+                if (!await setAuthPassword(realm, principal, passwordHash)) throw new AuthError('incorrectPassword');
             },
         );
     } else {
@@ -166,6 +162,7 @@ async function overwriteAuthPassword<P extends AuthPrincipal>(
     password: string,
     expectedGeneration?: number,
 ) {
+    const passwordHash = await hashPassword(password);
     await revokeAllAuthSessionsAround(
         realm,
         principalId,
@@ -177,7 +174,7 @@ async function overwriteAuthPassword<P extends AuthPrincipal>(
                     : await findPasswordResetPrincipal(realm, principalId, expectedGeneration + 1);
 
                 if (!principal) throw new AuthError(expectedGeneration === undefined ? 'invalidCredentials' : 'challengeExpired');
-                if (await setAuthPassword(realm, principal, password)) return;
+                if (await setAuthPassword(realm, principal, passwordHash)) return;
             }
 
             throw new Error('Auth principal password kept changing while being overwritten');
@@ -248,14 +245,14 @@ export async function resetAuthPassword<P extends AuthPrincipal>(
     await writePasswordReset(realm, principalId, newPassword, context);
 }
 
-async function setAuthPassword<P extends AuthPrincipal>(realm: AuthRealm<P>, principal: P, password: string) {
-    if (realm.setPassword) return await realm.setPassword(principal, password);
+async function setAuthPassword<P extends AuthPrincipal>(realm: AuthRealm<P>, principal: P, passwordHash: PasswordHash) {
+    if (realm.setPassword) return await realm.setPassword(principal, passwordHash);
     const updateResult = await realm.model.updateOne(
         {
             _id: principal._id,
-            password: (principal as P & { password?: string }).password ?? null,
+            password: (principal as P & { password?: PasswordHash }).password ?? null,
         },
-        { $set: { password } },
+        { $set: { password: passwordHash } },
     );
 
     return updateResult.matchedCount === 1;

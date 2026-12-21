@@ -5,7 +5,8 @@ import { AuthEventType } from '../../constants/auth';
 import { AuthPrincipalSettingModel } from '../../models/auth/principal-setting';
 import type { AuthPrincipalSetting } from '../../models/auth/principal-setting';
 import type { AuthFactor } from '../../types/auth';
-import { verifyPasswordWithArgon2 } from '../password-argon2';
+import type { PasswordHash } from '../password-hash';
+import { verifyPasswordHash } from '../password-hash';
 
 import { verifyAuthCode } from './code';
 import { AuthError } from './errors/auth-error';
@@ -173,9 +174,9 @@ export async function verifyAuthPrincipalPassword<P extends AuthPrincipal>(
     principal: P,
     password: string,
 ) {
-    if (!hasAuthPassword(realm, principal)) return await verifyPasswordWithArgon2(undefined, password);
+    if (!hasAuthPassword(realm, principal)) return await verifyPasswordHash(undefined, password);
     if (realm.verifyPassword) return await realm.verifyPassword(principal, password);
-    return await (principal as P & { verifyPassword: (password: string) => Promise<boolean> }).verifyPassword(password);
+    return await verifyPasswordHash((principal as P & { password: PasswordHash }).password, password);
 }
 
 // Marked as used only if not yet used; of concurrent uses of the same recovery code, only one passes.

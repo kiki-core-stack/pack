@@ -6,6 +6,7 @@ import type {
     PlatformAuthConfig,
     PlatformConfigByScope,
 } from '../../types/platform';
+import type { PasswordHash } from '../password-hash';
 import { getPlatformConfig } from '../platform/config';
 
 import { getAuthSecretEncryptionKeys } from './secret-encryption';
@@ -156,13 +157,12 @@ export interface AuthRealmOptions<P extends AuthPrincipal = AuthPrincipal> {
      * request in the meantime.
      *
      * @defaultValue Writes with
-     * `updateOne({ _id, password: <hash at load time, null if no password> }, { $set: { password } })`;
-     * the model's hash field handles the hashing.
+     * `updateOne({ _id, password: <hash at load time, null if no password> }, { $set: { password: passwordHash } })`.
      */
-    setPassword?: (principal: P, password: string) => Promise<boolean>;
+    setPassword?: (principal: P, passwordHash: PasswordHash) => Promise<boolean>;
 
     /**
-     * @defaultValue Calls the account document's `verifyPassword`.
+     * @defaultValue Verifies against the account document's `password` hash.
      */
     verifyPassword?: (principal: P, password: string) => Promise<boolean>;
 

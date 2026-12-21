@@ -8,7 +8,8 @@ import type { Types } from 'mongoose';
 import { Schema } from 'mongoose';
 import type { SetFieldType } from 'type-fest';
 
-import { registerMongooseSchemaArgon2HashFieldHandlers } from '../../libs/mongoose';
+import type { PasswordHash } from '../../libs/password-hash';
+import { isPasswordHash } from '../../libs/password-hash';
 import * as mongooseRefSchemas from '../../schemas/mongoose/refs';
 import type { SmartDataToBaseMongooseDocType } from '../../types/data';
 import type { AdminData } from '../../types/data/admin';
@@ -18,8 +19,7 @@ export type AdminDocument = BaseMongooseHydratedDocument<Admin, AdminMethodsAndO
 type AdminModel = BaseMongoosePaginateModel<Admin, AdminMethodsAndOverrides>;
 
 interface AdminMethodsAndOverrides {
-    password: string;
-    verifyPassword: (password: string) => Promise<boolean>;
+    password: PasswordHash;
 }
 
 const schema = new Schema<Admin, AdminModel, AdminMethodsAndOverrides>({
@@ -27,11 +27,10 @@ const schema = new Schema<Admin, AdminModel, AdminMethodsAndOverrides>({
     email: s.string().lowercase().trim().optional(),
     enabled: s.boolean().default(false).required(),
     isSuperAdmin: s.boolean().default(false).required(),
-    password: s.string().private().required(),
+    password: s.string().private().validate((value) => value !== null && isPasswordHash(value)).required(),
     roles: s.array(mongooseRefSchemas.adminRole().required()).required(),
 });
 
-registerMongooseSchemaArgon2HashFieldHandlers(schema, ['password']);
 export const AdminModel = buildMongooseModel<Admin, AdminModel, AdminMethodsAndOverrides>(
     'admin.admins',
     'Admin',

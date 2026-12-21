@@ -5,6 +5,7 @@ import type {
 import { nanoid } from 'nanoid';
 
 import { logger } from '../../libs/_internals/logger';
+import { hashPassword } from '../../libs/password-hash';
 import { AdminModel } from '../../models/admin';
 
 export async function ensureAdmin(session: ClientSession): Promise<Types.ObjectId> {
@@ -19,7 +20,7 @@ export async function ensureAdmin(session: ClientSession): Promise<Types.ObjectI
                 account: 'admin',
                 enabled: true,
                 isSuperAdmin: true,
-                password,
+                password: await hashPassword(password),
             },
         ],
         { session },
