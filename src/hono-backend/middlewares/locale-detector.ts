@@ -1,5 +1,5 @@
 import type { Context } from 'hono';
-import { createMiddleware } from 'hono/factory';
+import { defineMiddleware } from 'hono/handler';
 
 import {
     defaultLocale,
@@ -28,7 +28,7 @@ export function getRequestLocale(ctx: Context) {
  * responses are localized too.
  */
 export function localeDetector() {
-    return createMiddleware(async (ctx, next) => {
+    return defineMiddleware(async (ctx, next) => {
         ctx.set('locale', resolveLocale(ctx.req.header('accept-language')));
         await next();
     });
