@@ -10,7 +10,7 @@ type InputSchemaOption<
 > = z.ZodObject<
   & Omit<Shape, Discriminator | ValueKey>
   & { [P in Discriminator]: z.ZodLiteral<Key & z.core.util.Literal> }
-  & { [P in ValueKey]: Schemas[Key] }
+  & { [P in ValueKey]: Schemas[Key] extends z.ZodUndefined ? z.ZodOptional<Schemas[Key]> : Schemas[Key] }
 >;
 
 type SchemaMap = Readonly<Record<number | string, z.ZodType>>;
@@ -25,7 +25,8 @@ type SchemaMap = Readonly<Record<number | string, z.ZodType>>;
  *   (e.g. stored on the document, a route parameter or a job type).
  *
  * Issues of the value are reported under `<valueKey>.*` either way, like any other input field. Numeric keys of
- * `schemas` are numeric enum values.
+ * `schemas` are numeric enum values. A variant without a value uses `z.undefined()`; inputs may omit its value key,
+ * matching `DiscriminatedFieldVariant`.
  */
 export function discriminatedMap<
     const Discriminator extends string,
@@ -46,7 +47,7 @@ export function discriminatedMap<
             const options = objectEntries(schemas).map(([key, schema]) => z.object({
                 ...shape,
                 [discriminator]: z.literal(/^-?\d+$/.test(key) ? Number(key) : key),
-                [valueKey]: schema,
+                [valueKey]: schema instanceof z.ZodUndefined ? schema.optional() : schema,
             }));
 
             return z.discriminatedUnion(
