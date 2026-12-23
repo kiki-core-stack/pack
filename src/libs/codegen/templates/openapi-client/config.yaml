@@ -1,4 +1,7 @@
-# openapi-generator config (`-c`): extra supporting files rendered from this template directory.
+additionalProperties:
+  # Positional parameters follow the document's order, so reordering a schema would silently swap same-typed arguments.
+  useSingleRequestParameter: true
+
 files:
   apiClasses.mustache:
     destinationFilename: api-classes.ts
