@@ -1,4 +1,7 @@
-import { validator } from 'hono-openapi';
+import {
+    resolver,
+    validator,
+} from 'hono-openapi';
 
 import { selectLocaleCatalogs } from '../../../i18n/catalogs';
 import { defaultLocale } from '../../../i18n/locales';
@@ -12,6 +15,7 @@ import * as apiErrors from '../../api-errors';
 import { getRequestLocale } from '../../middlewares/locale-detector';
 
 import { toApiValidationError } from './_internals/validation';
+import { errors } from './docs';
 import { ApiError } from './error';
 
 /**
@@ -40,9 +44,19 @@ class FieldValidationApiError extends ApiError<typeof apiErrors.common.validatio
     }
 }
 
+// Constants
+const validationErrorResponse = {
+    content: { 'application/json': { schema: resolver(errors(apiErrors.common.validationFailed)[400]!) } },
+    description: 'Validation failed',
+};
+
+// Functions
 /**
  * `routeValidator` (hono-openapi `validator`) that throws `validationFailed` with the issues translated into the
  * request's locale, so validation errors share the API error format and go through the app error handler.
+ *
+ * Documents that `400` unless a custom `hook` is passed. A `400` in the route's own docs replaces it, so list
+ * `validationFailed` there too.
  */
 export const apiValidator: typeof validator = (target, schema, hook, options) => validator(
     target,
@@ -50,7 +64,12 @@ export const apiValidator: typeof validator = (target, schema, hook, options) =>
     hook ?? ((result, ctx) => {
         if (!result.success) throw toApiValidationError(result.error, getRequestLocale(ctx));
     }),
-    options,
+    hook
+        ? options
+        : {
+            validationErrorResponse,
+            ...options,
+        },
 );
 
 function createFieldValidationErrorData(path: Array<number | string>, message: string): ValidationFailedErrorData {
