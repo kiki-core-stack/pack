@@ -33,8 +33,8 @@ importers:
         specifier: ^2.5.0
         version: 2.5.0
       lru-cache:
-        specifier: ^11.6.4
-        version: 11.6.4
+        specifier: ^11.6.6
+        version: 11.6.6
       msgpackr:
         specifier: ^2.1.4
         version: 2.1.4
@@ -55,7 +55,7 @@ importers:
         version: 6.0.3
       ws.io-client:
         specifier: ^1.2.0
-        version: 1.2.0(date-fns@4.4.0)(decimal.js@10.6.0)(file-type@22.4.0)(lru-cache@11.6.4)
+        version: 1.2.0(date-fns@4.4.0)(decimal.js@10.6.0)(file-type@22.4.0)(lru-cache@11.6.6)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -74,7 +74,7 @@ importers:
         version: 11.2.0(mongoose@9.13.6)
       '@kikiutils/shared':
         specifier: ^25.2.0
-        version: 25.2.0(date-fns@4.4.0)(decimal.js@10.6.0)(file-type@22.4.0)(lru-cache@11.6.4)(msgpackr@2.1.4)
+        version: 25.2.0(date-fns@4.4.0)(decimal.js@10.6.0)(file-type@22.4.0)(lru-cache@11.6.6)(msgpackr@2.1.4)
       '@kikiutils/tsconfigs':
         specifier: ^8.1.1
         version: 8.1.1(typescript@6.0.3)
@@ -94,11 +94,11 @@ importers:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)
       hono:
-        specifier: ^5.0.4
-        version: 5.0.4
+        specifier: ^5.0.5
+        version: 5.0.5
       hono-openapi:
         specifier: ^1.7.0
-        version: 1.7.0(@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@6.0.3)))(hono@5.0.4)(valibot@1.6.0(typescript@6.0.3))(zod@4.6.7)
+        version: 1.7.0(@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@6.0.3)))(hono@5.0.5)(valibot@1.6.0(typescript@6.0.3))(zod@4.6.7)
       knip:
         specifier: ^6.57.0
         version: 6.57.0(@clack/prompts@1.9.0)
@@ -106,8 +106,8 @@ importers:
         specifier: ^9.13.6
         version: 9.13.6
       nodemailer:
-        specifier: ^10.6.10
-        version: 10.6.10
+        specifier: ^11.1.0
+        version: 11.1.0
       publint:
         specifier: ^0.3.25
         version: 0.3.25
@@ -1833,8 +1833,8 @@ packages:
     peerDependencies:
       eslint: ^9.0.0 || ^10.0.0
 
-  eslint-plugin-jsdoc@65.9.1:
-    resolution: {integrity: sha512-z5A7EmEgweajcNYdt9ctbZV9ij/zZScIwXFD0ZLjBFjarc2wS4Yl9hS4DYOyrQMcjbEYXgCD0NzTYltdlDmYlA==}
+  eslint-plugin-jsdoc@65.9.2:
+    resolution: {integrity: sha512-XxpVsOjVZotJg31XS1ro6PW5shprmpTucZxlVicMVh7B9JnLk01XRsfYfYZ92Z0SXavAdle3kQWCmCK0g1i22A==}
     engines: {node: ^22.22.2 || >=24.15.0}
     peerDependencies:
       eslint: ^7.0.0 || ^8.0.0 || ^9.0.0 || ^10.0.0
@@ -1875,8 +1875,8 @@ packages:
       eslint:
         optional: true
 
-  eslint-plugin-pnpm@1.9.1:
-    resolution: {integrity: sha512-8++1Egww2cqc9Wylmt7P+xXNMQVCosAZ4m4W4Gc0V5lGea8HFByHTRvUI+ZvvpO8fLXGg2O4MQc90EhuI3mMdQ==}
+  eslint-plugin-pnpm@1.10.0:
+    resolution: {integrity: sha512-jCcbQG6Vxf7gygxOoiZIU8f/g1x7NqLsZLQK+a0NMVZLZxt2TjrFcjMiz54WvqBMLYqlXfD1O6s2qOPmzubpwg==}
     peerDependencies:
       eslint: ^9.0.0 || ^10.0.0
 
@@ -2169,15 +2169,15 @@ packages:
     peerDependencies:
       hono: ^4.11.2 || ^5.0.0
 
-  hono@5.0.4:
-    resolution: {integrity: sha512-W/f29eDpgufXaNC7fciTRv5kWzK8clsJ5a6iK2qqqFA/z+t+Px7XkzV57TTwwOPLZEi2eCzYBEePyJ/vHQQ4nQ==}
+  hono@5.0.5:
+    resolution: {integrity: sha512-mvf36xYOsOlniL5LK7y1wyFKoF3YjoMDn82/IXNgTsYy9XXkpgr3/sfasrgo+ezNMwFjdS9uTOIjiHvtSztumw==}
     engines: {node: '>=22.12.0'}
 
   hookified@1.15.1:
     resolution: {integrity: sha512-MvG/clsADq1GPM2KGo2nyfaWVyn9naPiXrqIe4jYjXNZQt238kWyOGrsyc/DmRAQ+Re6yeo6yX/yoNCG5KAEVg==}
 
-  hookified@3.3.0:
-    resolution: {integrity: sha512-7itCHBx6OrPuJRWo+0DpqQUg5D065a+njwbfZnjg6+Hkhvrsgbo5B9ZLRVn6EaAIzy94pqPp9YuOPPtfQsBg0Q==}
+  hookified@3.3.1:
+    resolution: {integrity: sha512-ORUEDMQ9CkwDKKg4hAwMiCQ4famgD9kSsVzpfsDlyviBRWJ1As3M9yaJvpIH702Ru7MJGFnOLeabeHKxwqE/5A==}
     engines: {node: '>=22.18.0'}
 
   html-entities@2.6.1:
@@ -2376,8 +2376,8 @@ packages:
   longest-streak@3.1.0:
     resolution: {integrity: sha512-9Ri+o0JYgehTaVBBDoMqIl8GXtbWg711O3srftcHhZ0dqnETqLaoIK0x17fUw9rFSlK/0NlsKe0Ahhyl5pXE2g==}
 
-  lru-cache@11.6.4:
-    resolution: {integrity: sha512-DGhmmNO2DWLt3F78HM4TyqPfT3sFdQMOwqKvDRqdLfBPBnPeyGrXi+haxlZqTEKiyHO0RPNnlJVs5DrqvTAg+w==}
+  lru-cache@11.6.6:
+    resolution: {integrity: sha512-Heyr7jU6mBSH7OHibrSrq9YqnGbWmIoYpJgGwhht+5bKBRHK1yPNf/OFk+1MnWTewID1IoALBqctcte5zvu/Kw==}
     engines: {node: 20 || >=22}
 
   magic-string@0.30.21:
@@ -2658,8 +2658,8 @@ packages:
     resolution: {integrity: sha512-y/7KPRPlbPTIQqq+nXYiP3FPcnKP/9jGrMDENgjy72T2S6XhtnSjry0wbQhi7h/CR5BuR5Q4gN7zURnq9BEWIA==}
     engines: {node: '>=18'}
 
-  nodemailer@10.6.10:
-    resolution: {integrity: sha512-/KBL4vgOhNpd+PHMs/OgZlRE/wcuMi1yQGqL4vewNNqmDxmnHF4QIx7fTdNEOsTpF/HWQPFVvuekno2YQNfA2Q==}
+  nodemailer@11.1.0:
+    resolution: {integrity: sha512-Bg69Z1Pb+k6fYoeoyJsNLmRWflW+sINpDq8+Ad5QDyEOT32qk/NpH6elDIqkrcEe7PHLrlRN+RJZp6z0nDFN0w==}
     engines: {node: '>=20.0.0'}
 
   nth-check@2.1.1:
@@ -2763,8 +2763,8 @@ packages:
     resolution: {integrity: sha512-Nc3IT5yHzflTfbjgqWcCPpo7DaKy4FnpB0l/zCAW0Tc7jxAiuqSxHasntB3D7887LSrA93kDJ9IXovxJYxyLCA==}
     engines: {node: '>=4'}
 
-  pnpm-workspace-yaml@1.9.1:
-    resolution: {integrity: sha512-Xj/T2X6DNAWbtk/9UQ0/TJRswltiHZevmcMjqoL7WrpJi67lu3qaslU4+I+zJ8wtwqmuvAE0KkB8rbv2ZdogBg==}
+  pnpm-workspace-yaml@1.10.0:
+    resolution: {integrity: sha512-KOSo3D6TI6C/6us7+8lE/4KB6h9mmymPklv0QcM/qfuIR/DTKu3qYXZXRVwiboPWlwJjfONKm6QSAg9T/NExWQ==}
 
   postcss-selector-parser@7.2.1:
     resolution: {integrity: sha512-GwxlMgTTXwIom+ebC7an3k6RaJDwklRQQnfiXsLPGicu8FYV/k/+1/9YY2OU2+r938H2t4X0TDxoif+HP2rjzQ==}
@@ -2954,8 +2954,8 @@ packages:
     resolution: {integrity: sha512-PLvwBVHOkT+I3o03s88ZTNf9xid1+7kS5qGKxIXUsC8iEfpmvRYCzptLiajDcpbS8tVmMUlAFQk9NdgF1UUQWA==}
     engines: {node: '>=6'}
 
-  tinybench@6.2.5:
-    resolution: {integrity: sha512-b/8GRMdnY4cqkfCLyaFpTGIv1qwfi3oT0mWaepwT++6Z/ZrYehNfZZ2JDKVLKGhNoEkS3IIB1ELtCT0XS5DtOA==}
+  tinybench@6.2.6:
+    resolution: {integrity: sha512-0VTuwLCnhglnPcrN1N4QAE2OIjYP25YJy6/o5YEYG6I9vrJ+z60WX4tLgozOyxo4M5P0XwLO/SnwPfH+mlR/Yg==}
     engines: {node: '>=20.0.0'}
 
   tinyexec@1.6.0:
@@ -3265,12 +3265,12 @@ snapshots:
       eslint-plugin-antfu: 3.3.2(eslint@10.17.0(jiti@2.7.0))
       eslint-plugin-command: 4.0.0(@typescript-eslint/typescript-estree@8.77.0(typescript@6.0.3))(@typescript-eslint/utils@8.77.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3))(eslint@10.17.0(jiti@2.7.0))
       eslint-plugin-import-lite: 0.6.0(eslint@10.17.0(jiti@2.7.0))
-      eslint-plugin-jsdoc: 65.9.1(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
+      eslint-plugin-jsdoc: 65.9.2(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
       eslint-plugin-jsonc: 3.4.2(eslint@10.17.0(jiti@2.7.0))
       eslint-plugin-n: 18.6.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
       eslint-plugin-no-only-tests: 3.4.0
       eslint-plugin-perfectionist: 5.14.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
-      eslint-plugin-pnpm: 1.9.1(eslint@10.17.0(jiti@2.7.0))
+      eslint-plugin-pnpm: 1.10.0(eslint@10.17.0(jiti@2.7.0))
       eslint-plugin-regexp: 3.3.3(eslint@10.17.0(jiti@2.7.0))
       eslint-plugin-toml: 1.5.1(eslint@10.17.0(jiti@2.7.0))
       eslint-plugin-unicorn: 78.0.0(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3)
@@ -3325,7 +3325,7 @@ snapshots:
     dependencies:
       '@cacheable/utils': 2.5.2
       '@keyv/bigmap': 1.3.1(keyv@5.6.0)
-      hookified: 3.3.0
+      hookified: 3.3.1
       keyv: 5.6.0
 
   '@cacheable/utils@2.5.2':
@@ -3487,10 +3487,10 @@ snapshots:
 
   '@hexagon/base64@1.1.28': {}
 
-  '@hono/standard-validator@0.4.3(@standard-schema/spec@1.1.0)(hono@5.0.4)':
+  '@hono/standard-validator@0.4.3(@standard-schema/spec@1.1.0)(hono@5.0.5)':
     dependencies:
       '@standard-schema/spec': 1.1.0
-      hono: 5.0.4
+      hono: 5.0.5
 
   '@humanfs/core@0.19.2':
     dependencies:
@@ -3704,7 +3704,7 @@ snapshots:
       ts-extras: 3.0.2
       type-fest: 6.0.3
 
-  '@kikiutils/shared@25.2.0(date-fns@4.4.0)(decimal.js@10.6.0)(file-type@22.4.0)(lru-cache@11.6.4)(msgpackr@2.1.4)':
+  '@kikiutils/shared@25.2.0(date-fns@4.4.0)(decimal.js@10.6.0)(file-type@22.4.0)(lru-cache@11.6.6)(msgpackr@2.1.4)':
     dependencies:
       ts-extras: 3.0.2
       type-fest: 6.0.3
@@ -3712,7 +3712,7 @@ snapshots:
       date-fns: 4.4.0
       decimal.js: 10.6.0
       file-type: 22.4.0
-      lru-cache: 11.6.4
+      lru-cache: 11.6.6
       msgpackr: 2.1.4
 
   '@kikiutils/tsconfigs@8.1.1(typescript@6.0.3)':
@@ -4472,7 +4472,7 @@ snapshots:
     dependencies:
       '@cacheable/memory': 2.2.2
       '@cacheable/utils': 2.5.2
-      hookified: 3.3.0
+      hookified: 3.3.1
       keyv: 5.6.0
       qified: 0.13.4
 
@@ -4676,7 +4676,7 @@ snapshots:
     dependencies:
       eslint: 10.17.0(jiti@2.7.0)
 
-  eslint-plugin-jsdoc@65.9.1(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3):
+  eslint-plugin-jsdoc@65.9.2(eslint@10.17.0(jiti@2.7.0))(typescript@6.0.3):
     dependencies:
       '@es-joy/escodegen': 5.0.1
       '@es-joy/jsdoccomment': 1.2.14
@@ -4747,14 +4747,15 @@ snapshots:
       - tsrs
       - typescript
 
-  eslint-plugin-pnpm@1.9.1(eslint@10.17.0(jiti@2.7.0)):
+  eslint-plugin-pnpm@1.10.0(eslint@10.17.0(jiti@2.7.0)):
     dependencies:
       empathic: 2.1.0
       eslint: 10.17.0(jiti@2.7.0)
       eslint-json-compat-utils: 0.2.3(eslint@10.17.0(jiti@2.7.0))(jsonc-eslint-parser@3.3.2)
       jsonc-eslint-parser: 3.3.2
       pathe: 2.0.3
-      pnpm-workspace-yaml: 1.9.1
+      picomatch: 4.0.7
+      pnpm-workspace-yaml: 1.10.0
       tinyglobby: 0.2.17
       yaml: 2.9.1
       yaml-eslint-parser: 2.1.0
@@ -5002,7 +5003,7 @@ snapshots:
     dependencies:
       cacheable: 2.6.0
       flatted: 3.6.1
-      hookified: 3.3.0
+      hookified: 3.3.1
 
   flatted@3.6.1: {}
 
@@ -5093,20 +5094,20 @@ snapshots:
 
   hashery@3.0.6:
     dependencies:
-      hookified: 3.3.0
+      hookified: 3.3.1
 
   hasown@2.0.4:
     dependencies:
       function-bind: 1.1.2
 
-  hono-openapi@1.7.0(@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@6.0.3)))(hono@5.0.4)(valibot@1.6.0(typescript@6.0.3))(zod@4.6.7):
+  hono-openapi@1.7.0(@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@6.0.3)))(hono@5.0.5)(valibot@1.6.0(typescript@6.0.3))(zod@4.6.7):
     dependencies:
-      '@hono/standard-validator': 0.4.3(@standard-schema/spec@1.1.0)(hono@5.0.4)
+      '@hono/standard-validator': 0.4.3(@standard-schema/spec@1.1.0)(hono@5.0.5)
       '@standard-community/standard-json': 0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@6.0.3)))(valibot@1.6.0(typescript@6.0.3))(zod@4.6.7)
       '@standard-community/standard-openapi': 0.2.13(@standard-community/standard-json@0.4.1(@standard-schema/spec@1.1.0)(@types/json-schema@7.0.15)(@valibot/to-json-schema@1.8.1(valibot@1.6.0(typescript@6.0.3)))(valibot@1.6.0(typescript@6.0.3))(zod@4.6.7))(@standard-schema/spec@1.1.0)(openapi-types@12.1.3)(valibot@1.6.0(typescript@6.0.3))(zod@4.6.7)
       '@standard-schema/spec': 1.1.0
       '@types/json-schema': 7.0.15
-      hono: 5.0.4
+      hono: 5.0.5
       openapi-types: 12.1.3
     transitivePeerDependencies:
       - '@valibot/to-json-schema'
@@ -5119,11 +5120,11 @@ snapshots:
       - zod-openapi
       - zod-to-json-schema
 
-  hono@5.0.4: {}
+  hono@5.0.5: {}
 
   hookified@1.15.1: {}
 
-  hookified@3.3.0: {}
+  hookified@3.3.1: {}
 
   html-entities@2.6.1: {}
 
@@ -5300,7 +5301,7 @@ snapshots:
 
   longest-streak@3.1.0: {}
 
-  lru-cache@11.6.4: {}
+  lru-cache@11.6.6: {}
 
   magic-string@0.30.21:
     dependencies:
@@ -5775,7 +5776,7 @@ snapshots:
 
   node-releases@2.0.70: {}
 
-  nodemailer@10.6.10: {}
+  nodemailer@11.1.0: {}
 
   nth-check@2.1.1:
     dependencies:
@@ -5926,7 +5927,7 @@ snapshots:
 
   pluralize@8.0.0: {}
 
-  pnpm-workspace-yaml@1.9.1:
+  pnpm-workspace-yaml@1.10.0:
     dependencies:
       yaml: 2.9.1
 
@@ -5967,7 +5968,7 @@ snapshots:
 
   qified@0.13.4:
     dependencies:
-      hookified: 3.3.0
+      hookified: 3.3.1
 
   quansync@0.2.11: {}
 
@@ -6116,7 +6117,7 @@ snapshots:
 
   tapable@2.3.6: {}
 
-  tinybench@6.2.5: {}
+  tinybench@6.2.6: {}
 
   tinyexec@1.6.0: {}
 
@@ -6261,7 +6262,7 @@ snapshots:
       obug: 3.0.0
       picomatch: 4.0.7
       std-env: 4.3.0
-      tinybench: 6.2.5
+      tinybench: 6.2.6
       tinyexec: 1.6.0
       tinyglobby: 0.2.17
       vite: 8.4.5(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1)
@@ -6301,9 +6302,9 @@ snapshots:
 
   word-wrap@1.2.5: {}
 
-  ws.io-client@1.2.0(date-fns@4.4.0)(decimal.js@10.6.0)(file-type@22.4.0)(lru-cache@11.6.4):
+  ws.io-client@1.2.0(date-fns@4.4.0)(decimal.js@10.6.0)(file-type@22.4.0)(lru-cache@11.6.6):
     dependencies:
-      '@kikiutils/shared': 25.2.0(date-fns@4.4.0)(decimal.js@10.6.0)(file-type@22.4.0)(lru-cache@11.6.4)(msgpackr@2.1.4)
+      '@kikiutils/shared': 25.2.0(date-fns@4.4.0)(decimal.js@10.6.0)(file-type@22.4.0)(lru-cache@11.6.6)(msgpackr@2.1.4)
       defu: 6.1.7
       msgpackr: 2.1.4
       p-mutex: 1.0.0
