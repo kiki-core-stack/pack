@@ -9,7 +9,7 @@ import { Schema } from 'mongoose';
 import type { SetFieldType } from 'type-fest';
 
 import type { PasswordHash } from '../../libs/password-hash';
-import { isPasswordHash } from '../../libs/password-hash';
+import { ensurePasswordHash } from '../../libs/password-hash';
 import * as mongooseRefSchemas from '../../schemas/mongoose/refs';
 import type { SmartDataToBaseMongooseDocType } from '../../types/data';
 import type { AdminData } from '../../types/data/admin';
@@ -27,7 +27,7 @@ const schema = new Schema<Admin, AdminModel, AdminMethodsAndOverrides>({
     email: s.string().lowercase().trim().optional(),
     enabled: s.boolean().default(false).required(),
     isSuperAdmin: s.boolean().default(false).required(),
-    password: s.string().private().validate((value) => value !== null && isPasswordHash(value)).required(),
+    password: s.string().private().set(ensurePasswordHash).required(),
     roles: s.array(mongooseRefSchemas.adminRole().required()).required(),
 });
 

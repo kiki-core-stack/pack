@@ -28,7 +28,7 @@ export interface AuthPrincipalModel<P extends AuthPrincipal> {
     findById: (id: string) => PromiseLike<null | P>;
     updateOne: (
         filter: { _id: P['_id']; password: null | string },
-        update: { $set: { password: string } },
+        update: { $set: { password: PasswordHash } },
     ) => PromiseLike<{ matchedCount: number }>;
 }
 

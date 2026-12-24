@@ -33,12 +33,20 @@ const timingDummyHash = `$argon2id$v=19$m=${argon2Options.memoryCost},t=${argon2
   + '$9684zkYnd2ToYHwE/wS8K+hH/Zm+hSbzRWcf6AXzCFI$hfw4nohxDBMNfFTP6NR85Owp5omvKaVAIfJqB1AqKbg';
 
 // Functions
-export async function hashPassword(password: string) {
-    return await withArgon2Semaphore(async () => await Bun.password.hash(password, argon2Options)) as PasswordHash;
+
+/**
+ * For the `set` of mongoose password fields, not `validate`: validators do not run on updates by default.
+ */
+export function ensurePasswordHash<T extends null | string | undefined>(value: T) {
+    if (value !== null && value !== undefined && !passwordHashPattern.test(value)) {
+        throw new TypeError('Password must be hashed with `hashPassword()` before it is written');
+    }
+
+    return value;
 }
 
-export function isPasswordHash(value: string): value is PasswordHash {
-    return passwordHashPattern.test(value);
+export async function hashPassword(password: string) {
+    return await withArgon2Semaphore(async () => await Bun.password.hash(password, argon2Options)) as PasswordHash;
 }
 
 /**

@@ -110,7 +110,7 @@
     "typecheck": "tsc -b --noEmit"
   },
   "peerDependencies": {
-    "@kikiutils/mongoose": "^11.2.0",
+    "@kikiutils/mongoose": "^11.3.0",
     "@kikiutils/shared": "^26.0.0",
     "@simplewebauthn/server": "^14.2.1",
     "hono": "^5.0.5",
