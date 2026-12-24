@@ -113,7 +113,7 @@
     "@kikiutils/mongoose": "^11.2.0",
     "@kikiutils/shared": "^26.0.0",
     "@simplewebauthn/server": "^14.2.1",
-    "hono": "^5.0.4",
+    "hono": "^5.0.5",
     "hono-openapi": "^1.7.0",
     "mongoose": "^9.13.6",
     "nodemailer": "^11.1.0",
