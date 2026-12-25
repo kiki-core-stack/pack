@@ -15,6 +15,8 @@ import type {
     AuthSession,
 } from '../../../libs/auth/types';
 import { consumeAuthVerificationGrant } from '../../../libs/auth/verification';
+import * as apiErrors from '../../api-errors';
+import type { ApiErrorDefinition } from '../../types/api';
 import type {
     AuthRouteMeta,
     HonoAuthOptions,
@@ -119,4 +121,25 @@ export function createHonoAuth<P extends AuthPrincipal>(realm: AuthRealm<P>, opt
         realm,
         routes: createAuthRoutes(realm, options, assertVerification),
     };
+}
+
+/**
+ * The errors `HonoAuth.authenticate` can throw for a route, for the docs responses of the route middleware calling it.
+ * Keep in sync with `authenticate`.
+ *
+ * @example
+ * ```ts
+ * useRouteMiddleware('/api/*', handler, { responses: (route) => apiDocs.errors(...getAuthRouteErrors(route)) });
+ * ```
+ */
+export function getAuthRouteErrors({ meta, method }: { meta: AuthRouteMeta; method: string }) {
+    const errors: ApiErrorDefinition[] = [apiErrors.common.forbidden];
+    if (!safeHttpMethods.has(method.toUpperCase())) errors.push(apiErrors.auth.originNotAllowed);
+    if (!meta.noLoginRequired) {
+        errors.push(apiErrors.auth.sessionInvalid, apiErrors.common.unauthorized);
+        if (!meta.allowRestrictedSession) errors.push(apiErrors.auth.secondFactorSetupRequired);
+    }
+
+    if (meta.verification) errors.push(apiErrors.auth.verificationRequired);
+    return errors;
 }
