@@ -1,4 +1,5 @@
 import type { AuthenticationResponseJSON } from '@simplewebauthn/server';
+import type { ExtractStrict } from 'type-fest';
 
 import { AuthEventType } from '../../constants/auth';
 import type {
@@ -46,7 +47,7 @@ import type {
     AuthRequestInfo,
 } from './types';
 
-type AuthFirstFactor = Extract<AuthFactor, 'external' | 'password'>;
+type AuthFirstFactor = ExtractStrict<AuthFactor, 'external' | 'password'>;
 
 export type AuthLoginOutcome =
   | {

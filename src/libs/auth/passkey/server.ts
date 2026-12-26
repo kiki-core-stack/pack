@@ -12,6 +12,7 @@ import type {
     AuthenticatorTransport,
     RegistrationResponseJSON,
 } from '@simplewebauthn/server';
+import type { ExcludeStrict } from 'type-fest';
 
 import { AuthPrincipalSettingModel } from '../../../models/auth/principal-setting';
 import type {
@@ -63,7 +64,7 @@ async function consumePasskeyChallenge(realmName: string, id: string, purpose: A
  */
 export async function createAuthPasskeyAuthenticationOptions(
     realm: Pick<AuthRealm, 'name' | 'webauthn'>,
-    purpose: Exclude<AuthPasskeyChallengePurpose, 'registration'>,
+    purpose: ExcludeStrict<AuthPasskeyChallengePurpose, 'registration'>,
     setting?: AuthPrincipalSetting,
 ) {
     const webauthn = getRealmWebauthn(realm);
@@ -164,7 +165,7 @@ function toCredentialDescriptor(passkey: AuthPrincipalSettingPasskey) {
  */
 export async function verifyAuthPasskeyAuthentication(
     realm: Pick<AuthRealm, 'name' | 'origin' | 'webauthn'>,
-    purpose: Exclude<AuthPasskeyChallengePurpose, 'registration'>,
+    purpose: ExcludeStrict<AuthPasskeyChallengePurpose, 'registration'>,
     setting: AuthPrincipalSetting,
     challengeId: string,
     response: AuthenticationResponseJSON,
