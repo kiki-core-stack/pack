@@ -1,4 +1,7 @@
-import type { Promisable } from 'type-fest';
+import type {
+    Except,
+    Promisable,
+} from 'type-fest';
 import type * as z from 'zod';
 
 import type { PlatformScope } from '../../constants/platform';
@@ -32,10 +35,7 @@ export interface AuthPrincipalModel<P extends AuthPrincipal> {
     ) => PromiseLike<{ matchedCount: number }>;
 }
 
-export interface AuthRealm<P extends AuthPrincipal = AuthPrincipal> extends Readonly<Omit<
-    AuthRealmOptions<P>,
-    'cookieSameSite' | 'webauthn'
->> {
+export interface AuthRealm<P extends AuthPrincipal = AuthPrincipal> extends Readonly<Except<AuthRealmOptions<P>, 'webauthn'>> {
     readonly cookieSameSite: 'lax' | 'strict';
 
     /**

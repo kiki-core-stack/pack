@@ -1,3 +1,5 @@
+import type { SetRequired } from 'type-fest';
+
 import type { AuthVerificationRequiredErrorData } from '../../../types/api';
 
 export type AuthErrorCode =
@@ -38,7 +40,7 @@ export class AuthError extends Error {
     readonly code: AuthErrorCode;
     readonly data?: AuthVerificationRequiredErrorData | undefined;
 
-    constructor(code: 'verificationRequired', options: AuthErrorOptions & { data: AuthVerificationRequiredErrorData });
+    constructor(code: 'verificationRequired', options: SetRequired<AuthErrorOptions, 'data'>);
     constructor(code: Exclude<AuthErrorCode, 'verificationRequired'>, options?: ErrorOptions);
     constructor(code: AuthErrorCode, options?: AuthErrorOptions) {
         super(code, options);
