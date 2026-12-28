@@ -84,7 +84,7 @@ export interface AuthPrincipalSettingTotp {
     lastUsedStep: number;
 
     /**
-     * Encrypted secret (see `libs/auth/secret-encryption`).
+     * Encrypted secret (see `libs/secret-encryption`).
      */
     secret: string;
 }

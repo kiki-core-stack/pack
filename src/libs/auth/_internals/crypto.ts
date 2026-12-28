@@ -3,7 +3,18 @@ import { randomBytes } from 'node:crypto';
 
 import { customRandom } from 'nanoid';
 
+import { createSecretEncryption } from '../../secret-encryption';
+
+// Constants/Variables
+export const authSecretEncryption = createSecretEncryption({
+    envName: 'AUTH_SECRET_ENCRYPTION_KEYS',
+    keyDerivationInfo: 'kcs:auth:secret-encryption',
+});
+
 const base32Alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+
+// Functions
+
 // Draw per issuance so a pool of future TOTP secrets and recovery codes is never retained.
 export const generateRandomBase32 = customRandom(base32Alphabet, 32, randomBytes);
 

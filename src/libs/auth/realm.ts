@@ -12,7 +12,7 @@ import type {
 import type { PasswordHash } from '../password-hash';
 import { getPlatformConfig } from '../platform/config';
 
-import { getAuthSecretEncryptionKeys } from './secret-encryption';
+import { authSecretEncryption } from './_internals/crypto';
 import type {
     AuthMessage,
     AuthPrincipal,
@@ -198,7 +198,7 @@ export function defineAuthRealm<P extends AuthPrincipal>(options: AuthRealmOptio
     }
 
     // Fail at startup on a misconfigured encryption key instead of waiting until the first authenticator binding.
-    getAuthSecretEncryptionKeys();
+    authSecretEncryption.assertKeys();
     const origin = URL.parse(options.origin);
     if (!origin || origin.origin !== options.origin) {
         throw new Error(`Invalid origin of auth realm ${options.name}: ${options.origin}`);

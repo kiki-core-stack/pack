@@ -7,6 +7,7 @@ import { AuthPrincipalSettingModel } from '../../models/auth/principal-setting';
 import type { AuthPrincipalSetting } from '../../models/auth/principal-setting';
 import type { AuthSecurityOverviewData } from '../../types/data/auth';
 
+import { authSecretEncryption } from './_internals/crypto';
 import {
     createAuthChallenge,
     deleteAuthChallenge,
@@ -38,10 +39,6 @@ import {
     generateAuthRecoveryCodes,
     hashAuthRecoveryCode,
 } from './recovery-code';
-import {
-    decryptAuthSecret,
-    encryptAuthSecret,
-} from './secret-encryption';
 import { revokeAllAuthSessionsAround } from './session';
 import {
     generateAuthTotpSecret,
@@ -87,7 +84,7 @@ export async function confirmAuthTotpSetup(
 
     await consumeAuthPrincipalAttempt(realm, 'totpSetupByPrincipal', principalId, 'totp', context.request);
     const secretContext = toAuthTotpSecretContext(realm, principalId);
-    const secret = decryptAuthSecret(challenge.secret, secretContext);
+    const secret = authSecretEncryption.decrypt(challenge.secret, secretContext);
     const step = secret && verifyAuthTotpCode(secret.value, code);
     if (!secret || step === undefined) throw new AuthError('invalidVerificationCode');
     await clearAuthAttempts(realm.name, 'totpSetupByPrincipal', principalId);
@@ -106,7 +103,7 @@ export async function confirmAuthTotpSetup(
                         totp: {
                             confirmedAt: new EnhancedDate(),
                             lastUsedStep: step,
-                            secret: secret.outdated ? encryptAuthSecret(secret.value, secretContext) : challenge.secret,
+                            secret: secret.outdated ? authSecretEncryption.encrypt(secret.value, secretContext) : challenge.secret,
                         },
                     },
                 },
@@ -511,7 +508,7 @@ export async function startAuthTotpSetup<P extends AuthPrincipal>(
             'totpSetup',
             {
                 principalId,
-                secret: encryptAuthSecret(secret, toAuthTotpSecretContext(realm, principalId)),
+                secret: authSecretEncryption.encrypt(secret, toAuthTotpSecretContext(realm, principalId)),
                 sessionId,
             } satisfies TotpSetupChallenge,
         ),

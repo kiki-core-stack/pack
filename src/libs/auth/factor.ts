@@ -8,6 +8,7 @@ import type { AuthFactor } from '../../types/auth';
 import type { PasswordHash } from '../password-hash';
 import { verifyPasswordHash } from '../password-hash';
 
+import { authSecretEncryption } from './_internals/crypto';
 import { verifyAuthCode } from './code';
 import { AuthError } from './errors/auth-error';
 import { AuthRateLimitError } from './errors/rate-limit-error';
@@ -24,10 +25,6 @@ import {
 } from './rate-limit';
 import type { AuthRealm } from './realm';
 import { hashAuthRecoveryCode } from './recovery-code';
-import {
-    decryptAuthSecret,
-    encryptAuthSecret,
-} from './secret-encryption';
 import { verifyAuthTotpCode } from './totp';
 import type {
     AuthPrincipal,
@@ -200,7 +197,7 @@ async function verifyRecoveryCode(setting: AuthPrincipalSetting, code: string) {
 async function verifyTotp(realm: Pick<AuthRealm, 'name'>, setting: AuthPrincipalSetting, code: string) {
     const context = toAuthTotpSecretContext(realm, setting.principalId.toString());
     // A missing matching encryption key is treated as unverifiable; the user switches to a passkey or recovery code, or someone with admin permission resets it.
-    const secret = setting.totp && decryptAuthSecret(setting.totp.secret, context);
+    const secret = setting.totp && authSecretEncryption.decrypt(setting.totp.secret, context);
     const step = secret && verifyAuthTotpCode(secret.value, code);
     if (!secret || step === undefined) throw new AuthError('invalidVerificationCode');
 
@@ -215,7 +212,7 @@ async function verifyTotp(realm: Pick<AuthRealm, 'name'>, setting: AuthPrincipal
         {
             $set: {
                 'totp.lastUsedStep': step,
-                ...secret.outdated && { 'totp.secret': encryptAuthSecret(secret.value, context) },
+                ...secret.outdated && { 'totp.secret': authSecretEncryption.encrypt(secret.value, context) },
             },
         },
     );
