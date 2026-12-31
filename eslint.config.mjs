@@ -23,7 +23,7 @@ export default antfu(
             'pack/no-restricted-auth-syntax': [
                 'error',
                 {
-                    message: 'Set auth expirations in seconds (`EX`, `EXPIRE`): Dragonfly has reported issues with `PEXPIRE` combined with `NX`.',
+                    message: 'Set auth expirations in seconds (`EX`, `EXPIRE`), the unit of every auth TTL constant; a value passed as milliseconds expires 1000 times too early.',
                     selector: 'Literal[value=/^(PX|PXAT|PEXPIRE|PEXPIREAT)$/i], CallExpression[callee.property.name=/^pexpire(at)?$/i]',
                 },
             ],
