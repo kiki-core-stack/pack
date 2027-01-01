@@ -1,4 +1,4 @@
-import { cryptoMd5 } from '@kikiutils/shared/crypto-hash';
+import { cryptoSha256 } from '@kikiutils/shared/crypto-hash';
 
 interface ProviderCacheKeySource {
     apiProxyUrl?: string | undefined;
@@ -15,7 +15,7 @@ export function buildProviderCacheKey({
     code,
     config,
 }: ProviderCacheKeySource) {
-    return cryptoMd5(JSON.stringify([
+    return cryptoSha256(JSON.stringify([
         code,
         apiProxyUrl ?? null,
         config,
