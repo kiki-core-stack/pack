@@ -17,8 +17,8 @@ export interface CookieSessionData {}
 export interface CookieSessionOptions {
     /**
      * Secrets of at least 32 bytes (any string without commas, e.g. `openssl rand -base64 32`), each turned into an
-     * AES-256 key with HKDF-SHA256: one key, an array, or a comma-separated string. The first encrypts; all are tried
-     * to decrypt, so keys can be rotated by adding a new first key and removing the old ones later.
+     * AES-256 key with HKDF-SHA256: one key, an array, or a comma-separated string. The first encrypts, the rest only
+     * decrypt, so keys can be rotated by adding a new first key and removing the old ones later.
      */
     keys: Arrayable<string>;
 

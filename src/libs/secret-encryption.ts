@@ -6,22 +6,35 @@ import {
     randomBytes,
 } from 'node:crypto';
 
+import type {
+    Arrayable,
+    MergeExclusive,
+} from 'type-fest';
+
+type SecretEncryptionOptions = MergeExclusive<
+    {
+        /**
+         * Environment variable holding comma-separated keys; the first encrypts, the rest only decrypt.
+         */
+        envName: string;
+    },
+    {
+        /**
+         * One key, an array, or a comma-separated string; the first encrypts, the rest only decrypt.
+         */
+        keys: Arrayable<string>;
+    }
+> & {
+    /**
+     * Must be unique per purpose: it keeps instances sharing keys from decrypting each other's ciphertext. Changing it
+     * makes existing ciphertext undecryptable.
+     */
+    keyDerivationInfo: string;
+};
+
 interface SecretEncryptionKey {
     id: string;
     key: Buffer;
-}
-
-interface SecretEncryptionOptions {
-    /**
-     * Environment variable holding comma-separated keys; the first encrypts, the rest only decrypt.
-     */
-    envName: string;
-
-    /**
-     * Must be unique per instance: it keeps instances sharing an environment variable from decrypting each other's
-     * ciphertext. Changing it makes existing ciphertext undecryptable.
-     */
-    keyDerivationInfo: string;
 }
 
 const authTagLength = 16;
@@ -29,22 +42,26 @@ const ciphertextVersion = 'v1';
 const minKeyByteLength = 32;
 
 /**
- * Keys are read on first use, so importing a module that holds an instance does not require the environment variable;
- * call `assertKeys` at startup to fail on a misconfiguration there.
+ * With `envName`, keys are read on first use, so importing a module that holds an instance does not require the
+ * environment variable; call `assertKeys` at startup to fail on a misconfiguration there. With `keys`, invalid keys
+ * throw here.
  */
-export function createSecretEncryption({ envName, keyDerivationInfo }: SecretEncryptionOptions) {
+export function createSecretEncryption(options: SecretEncryptionOptions) {
+    const { keyDerivationInfo } = options;
+    const keysName = options.envName ?? keyDerivationInfo;
     let cachedKeys: SecretEncryptionKey[] | undefined;
 
     function getKeys() {
         if (cachedKeys) return cachedKeys;
-        const keys = (process.env[envName] ?? '')
-            .split(',')
+        const keys = [options.keys ?? process.env[options.envName] ?? '']
+            .flat()
+            .flatMap((value) => value.split(','))
             .map((key) => key.trim())
             .filter(Boolean)
             .map((key) => {
                 const secret = Buffer.from(key);
                 if (secret.length < minKeyByteLength) {
-                    throw new Error(`${envName} entries must be at least ${minKeyByteLength} bytes`);
+                    throw new Error(`Each key of ${keysName} must be at least ${minKeyByteLength} bytes`);
                 }
 
                 const derive = (info: string, length: number) => Buffer.from(
@@ -57,11 +74,12 @@ export function createSecretEncryption({ envName, keyDerivationInfo }: SecretEnc
                 };
             });
 
-        if (!keys.length) throw new Error(`${envName} requires at least one key`);
+        if (!keys.length) throw new Error(`${keysName} requires at least one key`);
         cachedKeys = keys;
         return keys;
     }
 
+    if (options.keys !== undefined) getKeys();
     return {
         assertKeys() {
             getKeys();

@@ -78,15 +78,15 @@ const withToken = (token?: string): RequestInit => ({ headers: token ? { cookie:
 describe.concurrent('cookie session', () => {
     it('should store data in an encrypted cookie and read it back', async ({ expect }) => {
         const app = createApp();
-        const response = await app.request('/set?state=plain-text');
+        const response = await app.request('/set?state=plain!text');
         const token = getToken(response);
 
         expect(token).toBeDefined();
-        // `-` never appears in URL-encoded base64, so this cannot match by chance.
-        expect(token).not.toContain('plain-text');
+        // `!` never appears in a token, so this cannot match by chance.
+        expect(token).not.toContain('plain!text');
         expect(response.headers.get('set-cookie')).toMatch(/HttpOnly.*SameSite=Strict|SameSite=Strict.*HttpOnly/);
         expect(response.headers.get('cache-control')).toBe('no-store');
-        expect(await (await app.request('/read', withToken(token))).json()).toStrictEqual({ state: 'plain-text' });
+        expect(await (await app.request('/read', withToken(token))).json()).toStrictEqual({ state: 'plain!text' });
     });
 
     it('should not set a cookie when nothing changed', async ({ expect }) => {
@@ -97,9 +97,11 @@ describe.concurrent('cookie session', () => {
 
     it('should drop tampered, foreign-key and expired tokens', async ({ expect }) => {
         const app = createApp();
-        const ownToken = decodeURIComponent(getToken(await app.request('/set?state=abc'))!);
+        const ownToken = getToken(await app.request('/set?state=abc'))!;
         // Flip the first auth tag character only, so just the GCM tag check can reject it.
-        const tampered = encodeURIComponent(`${ownToken.startsWith('A') ? 'B' : 'A'}${ownToken.slice(1)}`);
+        const tokenParts = ownToken.split('.');
+        const authTag = tokenParts[3]!;
+        const tampered = tokenParts.with(3, `${authTag.startsWith('A') ? 'B' : 'A'}${authTag.slice(1)}`).join('.');
         const foreignToken = getToken(await createApp().request('/set?state=abc'))!;
 
         for (const candidate of [
@@ -155,7 +157,7 @@ describe.concurrent('cookie session', () => {
         expect(() => cookieSession({
             keys: ' , ',
             tokenHandler: createCookieTokenHandler(),
-        })).toThrow('At least one');
+        })).toThrow('at least one key');
     });
 
     it('should pop values and persist the removal', async ({ expect }) => {

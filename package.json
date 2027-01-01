@@ -149,7 +149,6 @@
     "lru-cache": "^11.6.6",
     "msgpackr": "^2.1.4",
     "nanoid": "^6.0.2",
-    "node-ciphers": "^7.0.0",
     "on-change": "^6.0.2",
     "ts-extras": "^3.0.2",
     "type-fest": "^6.0.3",
