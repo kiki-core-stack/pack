@@ -37,9 +37,12 @@ interface SecretEncryptionKey {
     key: Buffer;
 }
 
+// Constants/Variables
 const authTagLength = 16;
 const ciphertextVersion = 'v1';
 const minKeyByteLength = 32;
+
+// Functions
 
 /**
  * With `envName`, keys are read on first use, so importing a module that holds an instance does not require the
