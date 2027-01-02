@@ -4,13 +4,12 @@ import type { AxiosResponse } from 'axios';
 import { isAxiosError } from 'axios';
 
 import type { SmsProviderCode } from '../../constants/sms';
+import { assertDeliveryNotCancelled } from '../../libs/provider/delivery';
 import { ProviderError } from '../../libs/provider/errors/provider-error';
 import { createProviderErrorFromHttpError } from '../../libs/provider/http-error';
 import type { SmsSendRecord } from '../../models/sms/send-record';
 
 import { BaseSmsProvider } from './base';
-
-import type { LeanedSmsProvider } from './';
 
 interface ResponseData {
     accountPoint: string | undefined;
@@ -35,10 +34,6 @@ const apiErrorResponseCodeToMessageMap: Readonly<Record<string, string>> = {
 const retryableApiErrorResponseCodes = new Set(['-9']);
 
 export class SmsMitakeProvider extends BaseSmsProvider<SmsProviderCode.Mitake> {
-    constructor(provider: LeanedSmsProvider) {
-        super(provider);
-    }
-
     #parseResponse(raw: string): ResponseData {
         const data: Record<string, string> = {};
         for (const line of raw.split(/\r?\n/)) {
@@ -102,17 +97,9 @@ export class SmsMitakeProvider extends BaseSmsProvider<SmsProviderCode.Mitake> {
     }
 
     async send(smsSendRecord: SmsSendRecord, signal?: AbortSignal) {
-        if (signal?.aborted) {
-            throw new ProviderError(
-                'Delivery cancelled before SMS call',
-                {
-                    outcome: 'not-accepted',
-                    retryable: true,
-                },
-            );
-        }
-
-        let response: AxiosResponse | undefined;
+        assertDeliveryNotCancelled(signal);
+        // No data when the connection breaks after the response headers.
+        let response: AxiosResponse<string | undefined>;
         let responseError: unknown;
         try {
             response = await this.axiosInstance.post(
@@ -133,14 +120,12 @@ export class SmsMitakeProvider extends BaseSmsProvider<SmsProviderCode.Mitake> {
                 },
             );
         } catch (error) {
-            if (!isAxiosError(error) || !error.response) throw createProviderErrorFromHttpError(error);
-            else {
-                response = error.response;
-                responseError = error;
-            }
+            if (!isAxiosError<string | undefined>(error) || !error.response) throw createProviderErrorFromHttpError(error);
+            response = error.response;
+            responseError = error;
         }
 
-        const parsedResponse = this.#parseResponse(String(response?.data ?? ''));
+        const parsedResponse = this.#parseResponse(response.data ?? '');
         if (!parsedResponse.statusCode) {
             if (responseError) throw createProviderErrorFromHttpError(responseError);
             throw new ProviderError(`回應格式錯誤：${parsedResponse.raw}`, { outcome: 'unknown' });

@@ -3,10 +3,9 @@ import { cloneDeep } from 'es-toolkit';
 
 import type { SmsProviderCode } from '../../constants/sms';
 import { createProviderHttpClient } from '../../libs/provider/http-client';
+import type { SmsProvider } from '../../models/sms/provider';
 import type { SmsSendRecord } from '../../models/sms/send-record';
 import type { SmsProviderConfigByCode } from '../../types/sms';
-
-import type { LeanedSmsProvider } from './';
 
 export abstract class BaseSmsProvider<C extends SmsProviderCode> {
     readonly #closeHttpClient: () => void;
@@ -14,7 +13,7 @@ export abstract class BaseSmsProvider<C extends SmsProviderCode> {
     protected readonly axiosInstance: AxiosInstance;
     protected readonly config: SmsProviderConfigByCode[C];
 
-    constructor(provider: LeanedSmsProvider) {
+    constructor(provider: SmsProvider) {
         // eslint-disable-next-line ts/no-unnecessary-type-assertion -- Provider configs are only assignable while every code shares one shape.
         this.config = cloneDeep(provider.config) as SmsProviderConfigByCode[C];
         const httpClient = createProviderHttpClient({

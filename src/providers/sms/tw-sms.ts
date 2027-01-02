@@ -4,13 +4,12 @@ import type { AxiosResponse } from 'axios';
 import { isAxiosError } from 'axios';
 
 import type { SmsProviderCode } from '../../constants/sms';
+import { assertDeliveryNotCancelled } from '../../libs/provider/delivery';
 import { ProviderError } from '../../libs/provider/errors/provider-error';
 import { createProviderErrorFromHttpError } from '../../libs/provider/http-error';
 import type { SmsSendRecord } from '../../models/sms/send-record';
 
 import { BaseSmsProvider } from './base';
-
-import type { LeanedSmsProvider } from './';
 
 interface GetBalanceResponseData {
     code?: string;
@@ -59,10 +58,6 @@ const retryableApiErrorResponseCodes = new Set([
 ]);
 
 export class SmsTwSmsProvider extends BaseSmsProvider<SmsProviderCode.TwSms> {
-    constructor(provider: LeanedSmsProvider) {
-        super(provider);
-    }
-
     override async getAccountBalance(signal?: AbortSignal) {
         let response: AxiosResponse<GetBalanceResponseData | undefined>;
         try {
@@ -105,17 +100,8 @@ export class SmsTwSmsProvider extends BaseSmsProvider<SmsProviderCode.TwSms> {
     }
 
     override async send(smsSendRecord: SmsSendRecord, signal?: AbortSignal) {
-        if (signal?.aborted) {
-            throw new ProviderError(
-                'Delivery cancelled before SMS call',
-                {
-                    outcome: 'not-accepted',
-                    retryable: true,
-                },
-            );
-        }
-
-        let response: AxiosResponse<SendSmsResponseData | undefined> | undefined;
+        assertDeliveryNotCancelled(signal);
+        let response: AxiosResponse<SendSmsResponseData | undefined>;
         let responseError: unknown;
         try {
             response = await this.axiosInstance.post<SendSmsResponseData | undefined>(
@@ -133,13 +119,11 @@ export class SmsTwSmsProvider extends BaseSmsProvider<SmsProviderCode.TwSms> {
             );
         } catch (error) {
             if (!isAxiosError<SendSmsResponseData | undefined>(error) || !error.response) throw createProviderErrorFromHttpError(error);
-            else {
-                response = error.response;
-                responseError = error;
-            }
+            response = error.response;
+            responseError = error;
         }
 
-        const responseCode = response?.data?.code;
+        const responseCode = response.data?.code;
         if (!responseCode) {
             if (responseError) throw createProviderErrorFromHttpError(responseError);
             throw new ProviderError('回應格式錯誤', { outcome: 'unknown' });
@@ -155,7 +139,7 @@ export class SmsTwSmsProvider extends BaseSmsProvider<SmsProviderCode.TwSms> {
             );
         }
 
-        const transactionId = response?.data?.msgid?.toString();
+        const transactionId = response.data?.msgid?.toString();
         return transactionId === undefined ? {} : { transactionId };
     }
 }
