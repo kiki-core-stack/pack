@@ -8,22 +8,22 @@ import {
 
 import type {
     Arrayable,
-    MergeExclusive,
+    ExclusifyUnion,
 } from 'type-fest';
 
-type SecretEncryptionOptions = MergeExclusive<
-    {
-        /**
-         * Environment variable holding comma-separated keys; the first encrypts, the rest only decrypt.
-         */
-        envName: string;
-    },
-    {
-        /**
-         * One key, an array, or a comma-separated string; the first encrypts, the rest only decrypt.
-         */
-        keys: Arrayable<string>;
-    }
+type SecretEncryptionOptions = ExclusifyUnion<
+  | {
+      /**
+       * Environment variable holding comma-separated keys; the first encrypts, the rest only decrypt.
+       */
+      envName: string;
+  }
+  | {
+      /**
+       * One key, an array, or a comma-separated string; the first encrypts, the rest only decrypt.
+       */
+      keys: Arrayable<string>;
+  }
 > & {
     /**
      * Must be unique per purpose: it keeps instances sharing keys from decrypting each other's ciphertext. Changing it
