@@ -386,15 +386,15 @@ function toAuthSession(stored: StoredAuthSession, id: string, principalId: strin
 }
 
 function toPrincipalActiveKey(realm: Pick<AuthRealm, 'name'>, principalId: string) {
-    return authRedisKey(realm.name, 'principal-active', principalId);
+    return authRedisKey(realm.name, 'principalActive', principalId);
 }
 
 function toPrincipalSessionsKey(realm: Pick<AuthRealm, 'name'>, principalId: string, generation: number) {
-    return authRedisKey(realm.name, 'principal-sessions', principalId, generation);
+    return authRedisKey(realm.name, 'principalSessions', principalId, generation);
 }
 
 function toSessionGenerationKey(realm: Pick<AuthRealm, 'name'>, principalId: string) {
-    return authRedisKey(realm.name, 'session-generation', principalId);
+    return authRedisKey(realm.name, 'sessionGeneration', principalId);
 }
 
 function toSessionKey(realm: Pick<AuthRealm, 'name'>, principalId: string, sessionId: string) {

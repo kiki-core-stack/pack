@@ -32,7 +32,7 @@ declare module 'hono' {
 
 type StoredData = [issuedAtMs: number, data: PartialCookieSessionData];
 
-const encryptionContext = 'cookie-session';
+const encryptionContext = 'cookieSession';
 
 /**
  * Cookie session as an encrypted (AES-256-GCM) and tamper-proof token holding small per-browser data, e.g. OAuth state.
@@ -42,7 +42,7 @@ const encryptionContext = 'cookie-session';
  */
 export function cookieSession(options: CookieSessionOptions): MiddlewareHandler {
     const encryption = createSecretEncryption({
-        keyDerivationInfo: 'kcs:cookie-session',
+        keyDerivationInfo: 'kcs:cookieSession',
         keys: options.keys,
     });
 

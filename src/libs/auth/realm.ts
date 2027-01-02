@@ -191,7 +191,7 @@ export function createAuthRealmLookup<const R extends ReadonlyArray<Pick<AuthRea
  * Defines an identity that can log in.
  */
 export function defineAuthRealm<P extends AuthPrincipal>(options: AuthRealmOptions<P>): AuthRealm<P> {
-    if (!/^[a-z][\da-z-]*$/.test(options.name)) throw new Error(`Invalid auth realm name: ${options.name}`);
+    if (!/^[a-z][\dA-Za-z]*$/.test(options.name)) throw new Error(`Invalid auth realm name: ${options.name}`);
     if (authRealmNames.has(options.name)) throw new Error(`Duplicate auth realm: ${options.name}`);
     if (!options.cookieName.startsWith('__Host-')) {
         throw new Error(`Auth realm ${options.name} cookie name must start with __Host-`);

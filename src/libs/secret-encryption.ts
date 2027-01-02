@@ -72,7 +72,7 @@ export function createSecretEncryption(options: SecretEncryptionOptions) {
                 );
 
                 return {
-                    id: derive(`${keyDerivationInfo}:key-id`, 6).toString('base64url'),
+                    id: derive(`${keyDerivationInfo}:keyId`, 6).toString('base64url'),
                     key: derive(keyDerivationInfo, 32),
                 };
             });

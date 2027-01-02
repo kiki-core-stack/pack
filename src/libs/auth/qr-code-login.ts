@@ -208,7 +208,7 @@ export async function pollAuthQrCodeLogin<P extends AuthPrincipal>(
 function qrCodeLoginKeys(realm: Pick<AuthRealm, 'name'>, qrToken: string) {
     const hash = cryptoSha256(qrToken);
     return [
-        authRedisKey(realm.name, 'qr-code-login', hash),
-        authRedisKey(realm.name, 'qr-code-login-decision', hash),
+        authRedisKey(realm.name, 'qrCodeLogin', hash),
+        authRedisKey(realm.name, 'qrCodeLoginDecision', hash),
     ] as const;
 }

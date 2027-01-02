@@ -8,7 +8,7 @@ import { createSecretEncryption } from '../../secret-encryption';
 // Constants/Variables
 export const authSecretEncryption = createSecretEncryption({
     envName: 'AUTH_SECRET_ENCRYPTION_KEYS',
-    keyDerivationInfo: 'kcs:auth:secret-encryption',
+    keyDerivationInfo: 'kcs:auth:secretEncryption',
 });
 
 const base32Alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
