@@ -146,7 +146,7 @@
     "http-proxy-agent": "^9.1.1",
     "https-proxy-agent": "^9.1.2",
     "ipaddr.js": "^2.5.0",
-    "lru-cache": "^11.6.8",
+    "lru-cache": "^11.6.9",
     "msgpackr": "^2.1.6",
     "nanoid": "^6.0.2",
     "on-change": "^6.0.2",
@@ -158,7 +158,7 @@
   "devDependencies": {
     "@antfu/eslint-config": "^11.0.0",
     "@johnnymorganz/stylua-bin": "^2.7.0",
-    "@kikiutils/eslint-config": "^12.7.1",
+    "@kikiutils/eslint-config": "^12.8.0",
     "@kikiutils/mongoose": "^11.3.0",
     "@kikiutils/shared": "^26.1.0",
     "@kikiutils/tsconfigs": "^8.1.1",
