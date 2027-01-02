@@ -46,8 +46,7 @@ export async function findAuthPrincipalSetting(realm: Pick<AuthRealm, 'name'>, p
         .findOne({
             principalId,
             realm: realm.name,
-        })
-        .lean<AuthPrincipalSetting>() ?? undefined;
+        }) ?? undefined;
 }
 
 /**
@@ -65,8 +64,7 @@ export async function getOrCreateAuthPrincipalSetting(realm: Pick<AuthRealm, 'na
                 returnDocument: 'after',
                 upsert: true,
             },
-        )
-        .lean<AuthPrincipalSetting>();
+        );
 }
 
 /**

@@ -143,8 +143,7 @@ export async function findAuthPrincipalSettingByPasskeyResponse(
         .findOne({
             realm: realm.name,
             webauthnUserHandle: userHandle,
-        })
-        .lean<AuthPrincipalSetting>() ?? undefined;
+        }) ?? undefined;
 }
 
 function getRealmWebauthn(realm: Pick<AuthRealm, 'webauthn'>) {

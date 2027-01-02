@@ -16,7 +16,7 @@ export const platformConfigCache = new VersionedCache({
 });
 
 export async function getUncachedPlatformConfig<S extends PlatformScope>(scope: S) {
-    const platformConfig = await PlatformConfigModel.findOne({ scope }).select('config').lean();
+    const platformConfig = await PlatformConfigModel.findOne({ scope }).select('config');
     if (!platformConfig) throw new Error(`Platform config not found for scope ${scope}`);
     return await platformConfigVariants.parse(scope, platformConfig.config) as PlatformConfigByScope[S];
 }

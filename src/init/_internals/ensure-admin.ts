@@ -9,7 +9,7 @@ import { hashPassword } from '../../libs/password-hash';
 import { AdminModel } from '../../models/admin';
 
 export async function ensureAdmin(session: ClientSession): Promise<Types.ObjectId> {
-    const existingAdmin = await AdminModel.findOne({}, undefined, { session }).select('_id').lean();
+    const existingAdmin = await AdminModel.findOne({}, undefined, { session }).select('_id');
     if (existingAdmin) return existingAdmin._id;
 
     logger.info('No admin found → creating default super admin');

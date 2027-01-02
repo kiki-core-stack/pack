@@ -14,8 +14,7 @@ export async function getNextCoreCounterSeq(type: CoreCounterType, session: Clie
                 upsert: true,
             },
         )
-        .select(['seq'])
-        .lean();
+        .select(['seq']);
 
     return coreCounter.seq;
 }

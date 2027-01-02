@@ -26,8 +26,7 @@ export async function enqueueEmailSendJobs(
             .select([
                 '-_id',
                 'from',
-            ])
-            .lean();
+            ]);
 
         if (!emailSenderIdentity) throw new Error('Email sender identity not found');
         from = emailSenderIdentity.from;

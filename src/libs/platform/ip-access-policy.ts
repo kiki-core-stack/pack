@@ -150,11 +150,7 @@ async function loadCompiledPlatformIpAccessPolicySnapshot(): Promise<CompiledPla
         };
     }
 
-    const policies = await PlatformIpAccessPolicyModel
-        .find({ enabled: true })
-        .select('_id ipEntries mode targets')
-        .lean();
-
+    const policies = await PlatformIpAccessPolicyModel.find({ enabled: true }).select('_id ipEntries mode targets');
     for (const policy of policies) {
         const id = policy._id.toHexString();
         if (!policy.ipEntries.length || !policy.targets.length) {

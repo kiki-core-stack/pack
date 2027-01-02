@@ -36,8 +36,7 @@ export default defineInitTask({
         for (const platformScope of getEnumNumberValues(PlatformScope)) {
             const platformConfig = await PlatformConfigModel
                 .findOne({ scope: platformScope }, undefined, { session })
-                .select(['config'])
-                .lean();
+                .select(['config']);
 
             if (platformConfig) {
                 const config = cloneDeep(platformConfig.config);
