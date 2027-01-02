@@ -1,19 +1,20 @@
 import { createTransport } from 'nodemailer';
 import type { Mail } from 'nodemailer';
+import type { SMTPError } from 'nodemailer/lib/smtp-connection';
 import type * as SMTPTransport from 'nodemailer/lib/smtp-transport';
 
 import type { EmailProviderCode } from '../../constants/email';
+import { assertDeliveryNotCancelled } from '../../libs/provider/delivery';
 import { ProviderError } from '../../libs/provider/errors/provider-error';
+import type { EmailProvider } from '../../models/email/provider';
 import type { EmailSendRecord } from '../../models/email/send-record';
 
 import { BaseEmailProvider } from './base';
 
-import type { LeanedEmailProvider } from './';
-
 export class EmailSmtpProvider extends BaseEmailProvider<EmailProviderCode.Smtp> {
     readonly #transport: Mail<SMTPTransport.SMTPSentMessageInfo>;
 
-    constructor(provider: LeanedEmailProvider) {
+    constructor(provider: EmailProvider) {
         super(provider);
         this.#transport = createTransport({
             auth: this.config.username && this.config.password
@@ -29,6 +30,7 @@ export class EmailSmtpProvider extends BaseEmailProvider<EmailProviderCode.Smtp>
             greetingTimeout: 10000,
             host: this.config.host,
             port: this.config.port,
+            proxy: this.apiProxyUrl,
             requireTLS: this.config.tls.required,
             secure: this.config.secure,
             socketTimeout: 60000,
@@ -36,75 +38,83 @@ export class EmailSmtpProvider extends BaseEmailProvider<EmailProviderCode.Smtp>
         });
     }
 
-    #deliveryFailure(error: unknown) {
-        const details = error instanceof Error
-            ? error as Error & { code?: string; command?: string; responseCode?: number }
-            : undefined;
-
-        const code = details?.code;
-        const responseCode = details?.responseCode;
-        const negativeReply = typeof responseCode === 'number' && responseCode >= 400 && responseCode < 600;
-        const rejectedSend =
-            negativeReply
-            && [
-                'DATA',
-                'MAIL FROM',
-                'RCPT TO',
-            ].includes(details?.command ?? '');
-
-        // Nodemailer also reports mid-transaction socket failures as CONN.
-        // Without explicit rejection evidence, timeout/disconnect remains unknown.
-        const beforeDelivery =
-            code === 'EDNS'
-            || code === 'EAUTH'
-            || code === 'ETLS'
-            || code === 'EREQUIRETLS';
-
-        const invalidEnvelope = code === 'EENVELOPE' && details?.command === 'API';
-        const notAccepted = rejectedSend || beforeDelivery || invalidEnvelope;
-
-        return new ProviderError(
-            details?.message ?? String(error),
-            {
-                cause: error,
-                outcome: notAccepted ? 'not-accepted' : 'unknown',
-                retryable: notAccepted && !invalidEnvelope && (negativeReply ? responseCode < 500 : code === 'EDNS'),
-            },
-        );
-    }
-
     close() {
         this.#transport.close();
     }
 
     async send(sendRecord: EmailSendRecord, signal?: AbortSignal) {
-        if (signal?.aborted) {
-            throw new ProviderError(
-                'Delivery cancelled before SMTP call',
-                {
-                    outcome: 'not-accepted',
-                    retryable: true,
-                },
-            );
-        }
-
-        try {
-            // Once started, await the real SMTP outcome even if the queue lock is lost.
-            // Do not close the transport early to simulate cancellation.
-            const result = await this.#transport.sendMail({
+        assertDeliveryNotCancelled(signal);
+        // Once started, await the real SMTP outcome even if the queue lock is lost.
+        // Do not close the transport early to simulate cancellation.
+        const result = await this.#transport
+            .sendMail({
                 bcc: sendRecord.to,
                 from: sendRecord.from,
                 html: sendRecord.content,
                 subject: sendRecord.subject,
+            })
+            .catch((error: unknown) => {
+                throw createProviderErrorFromSmtpError(error as SMTPError);
             });
 
-            if (!result.accepted.length) {
-                throw new ProviderError('SMTP returned no confirmed recipient acceptance', { outcome: 'unknown' });
-            }
-
-            return { transactionId: result.messageId };
-        } catch (error) {
-            throw error instanceof ProviderError ? error : this.#deliveryFailure(error);
-        }
+        return { transactionId: result.messageId };
     }
+}
+
+/**
+ * `not-accepted` only on proof: an explicit rejection, or a failure before the message is sent. Nodemailer reports
+ * mid-transaction socket failures as CONN too, so any other timeout or disconnect remains `unknown`.
+ *
+ * Accepted limitation: rare failures before sending that carry no such proof (e.g. an invalid TLS certificate or an
+ * unresponsive proxy) are `unknown` as well, so they are not retried.
+ */
+function createProviderErrorFromSmtpError(error: SMTPError) {
+    const {
+        code,
+        command = '',
+        message,
+        originalCode,
+        responseCode = 0,
+        syscall,
+        timeoutType,
+    } = error;
+
+    const negativeReply = responseCode >= 400;
+    const rejected =
+        negativeReply
+        && (
+            [
+                'DATA',
+                'MAIL FROM',
+                'RCPT TO',
+            ].includes(command)
+            // A rejected greeting is reported as CONN; only its message differs from mid-transaction failures.
+            || message.startsWith('Invalid greeting.')
+        );
+
+    const connectionFailed =
+        code === 'EDNS'
+        || code === 'EPROXY'
+        // Every address of the host failed to connect; has neither a syscall nor a message.
+        || error instanceof AggregateError
+        || syscall === 'connect'
+        // The other timeout types end before the message is sent.
+        || (timeoutType !== undefined && timeoutType !== 'SOCKET_TIMEOUT');
+
+    const notAccepted =
+        rejected
+        || connectionFailed
+        || code === 'EAUTH'
+        || code === 'ETLS'
+        // Invalid envelope, found before MAIL FROM.
+        || (code === 'EENVELOPE' && command === 'API');
+
+    return new ProviderError(
+        message || originalCode || 'SMTP delivery failed',
+        {
+            cause: error,
+            outcome: notAccepted ? 'not-accepted' : 'unknown',
+            retryable: notAccepted && (negativeReply ? responseCode < 500 : connectionFailed),
+        },
+    );
 }
