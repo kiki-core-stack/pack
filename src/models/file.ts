@@ -57,8 +57,8 @@ const schema = new Schema<File, FileModel>(
 const cacheHitQueries = new WeakSet<FileQuery>();
 
 /**
- * Only non-lean queries that look up purely by `_id` (`findOne`) or `_id.$in` (`find`) are cached; queries whose
- * projection excludes `_id` are not cached.
+ * Only queries that look up purely by `_id` (`findOne`) or `_id.$in` (`find`) are cached; queries whose projection
+ * excludes `_id` and lean ones are not. Mongoose's own `Model.exists()` is a lean `findOne`.
  */
 function getCacheableFileIds(query: FileQuery, op: 'find' | 'findOne') {
     if (query.mongooseOptions().lean) return;
